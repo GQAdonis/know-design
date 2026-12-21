@@ -1,0 +1,41 @@
+{
+  "changeId": "ipfs-share-ui",
+  "schemaVersion": "1",
+  "tasks": [
+    {
+      "id": "1",
+      "title": "Top-level Deploy to IPFS action in Share",
+      "done": true,
+      "doneAt": "2026-12-20T11:39:11Z",
+      "doneBy": "claude-code"
+    },
+    {
+      "id": "2",
+      "title": "Settings with Reset to default; indeterminate progress with elapsed time",
+      "done": true,
+      "doneAt": "2026-12-20T11:39:17Z",
+      "doneBy": "claude-code"
+    },
+    {
+      "id": "3",
+      "title": "Result with copy buttons; IPNS warning with Retry IPNS",
+      "done": true,
+      "doneAt": "2026-12-20T11:39:23Z",
+      "doneBy": "claude-code"
+    },
+    {
+      "id": "4",
+      "title": "Localized errors with focus handling",
+      "done": true,
+      "doneAt": "2026-12-20T11:39:29Z",
+      "doneBy": "claude-code"
+    },
+    {
+      "id": "5",
+      "title": "New strings in all 19 locales",
+      "done": true,
+      "doneAt": "2026-12-20T11:39:35Z",
+      "doneBy": "claude-code"
+    }
+  ]
+}

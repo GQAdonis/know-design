@@ -2,17 +2,17 @@
   "schemaVersion": "2",
   "generatedBy": "kbd-runtime",
   "projectionContractVersion": 2,
-  "sourceRevision": 479,
-  "derivedRevision": 479,
+  "sourceRevision": 612,
+  "derivedRevision": 612,
   "frontier": {
     "43032be1-f4c6-4bf6-b786-1e3079cd91bd": 345,
-    "97a8431f-a78f-4c30-8ca5-78f4c4caa996": 134
+    "97a8431f-a78f-4c30-8ca5-78f4c4caa996": 267
   },
   "conflictCount": 0,
   "phase": "htmx-prototypes-and-ipfs-deploy",
   "phaseId": "htmx-prototypes-and-ipfs-deploy",
   "parentPhase": null,
-  "last_updated": "2026-11-14T19:02:22.506808Z",
+  "last_updated": "2026-12-21T16:47:44.933234Z",
   "last_updated_by": "kbd-runtime",
   "changes_total": 6,
   "changes_completed": 6,
@@ -50,8 +50,8 @@
     "runId": "deploy-web-to-knowme-k8s-20260914T102437Z",
     "primaryCounter": "implementation",
     "implementation": {
-      "completed": 19,
-      "total": 65,
+      "completed": 23,
+      "total": 70,
       "status": "IN_PROGRESS"
     },
     "evidence": {

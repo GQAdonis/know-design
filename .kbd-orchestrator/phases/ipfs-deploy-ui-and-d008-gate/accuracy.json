@@ -1,0 +1,27 @@
+{
+  "phase": "ipfs-deploy-ui-and-d008-gate",
+  "contractDigest": "376269ea810cda23147de1e708653fb817092fe05e9e131f16b1ad586bbfee0c",
+  "contractAmendmentsAfterAdoption": 1,
+  "blockedCausedByContract": 1,
+  "notExercised": 0,
+  "repairAttempts": {
+    "used": 4,
+    "allowed": 4,
+    "originallyAllowed": 3
+  },
+  "firstRunFailures": {
+    "count": 3,
+    "ceiling": 3,
+    "scenarios": [
+      "GW-1",
+      "TPL-1R",
+      "UX-1"
+    ]
+  },
+  "postClosureEscapes": 0,
+  "staticQaFindings": {
+    "critical": null,
+    "warning": null,
+    "note": "B4 step 5 not run"
+  }
+}

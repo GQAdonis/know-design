@@ -305,7 +305,7 @@ const DEPLOY_STRING_FLAGS = new Set([
   // KnowDesign ipfs-kubo provider (see runDeployConfig).
   'rpc-url', 'username', 'gateway-url',
 ]);
-const DEPLOY_BOOLEAN_FLAGS = new Set(['help', 'h', 'json', 'ipns', 'no-ipns', 'from-env', 'password-stdin']);
+const DEPLOY_BOOLEAN_FLAGS = new Set(['help', 'h', 'json', 'ipns', 'no-ipns', 'opengraph', 'no-opengraph', 'from-env', 'password-stdin']);
 // `od automation …` mirrors the Automations tab. Same surface, same
 // /api/routines store. The CLI form is the embeddability contract:
 // external agents (hermes-agent, openclaw, etc.) can drive OpenDesign
@@ -12955,6 +12955,8 @@ Required:
 Options:
   --provider vercel-self|cloudflare-pages|ipfs-kubo   Deploy provider (default: vercel-self).
   --ipns / --no-ipns                        ipfs-kubo: publish (or skip) the project's IPNS name.
+  --opengraph                               ipfs-kubo: add a link preview (1200x630 screenshot of the
+                                            root page plus OpenGraph tags); needs the desktop app.
   --target preview|production               Deployment target (default: server decides).
   --cf-zone-id <id>                         Cloudflare Pages: zone id.
   --cf-zone-name <name>                     Cloudflare Pages: zone name.
@@ -13007,6 +13009,8 @@ Settings: od deploy config --help`);
   }
   if (flags.ipns) body.ipns = true;
   if (flags['no-ipns']) body.ipns = false;
+  if (flags.opengraph) body.openGraph = true;
+  if (flags['no-opengraph']) body.openGraph = false;
 
   const base = await cliDaemonBaseUrl(flags);
   const workspaceHeaders = workspaceHeadersFromExplicitFlags(flags) ?? {};
@@ -13021,14 +13025,52 @@ Settings: od deploy config --help`);
     surfaceFetchError(err, base);
     process.exit(3);
   }
-  if (!resp.ok) return structuredHttpFailure(resp);
+  if (!resp.ok) return deployHttpFailure(resp, Boolean(flags.json));
   const data = await resp.json();
-  if (flags.json) return process.stdout.write(JSON.stringify(data) + '\n');
+  // KnowDesign: an IPNS publish failure is still a successful deploy (the CID
+  // is pinned); surface it as a warning, and as a top-level field under --json.
+  const ipnsError = typeof data?.ipfs?.ipnsError === 'string' && data.ipfs.ipnsError ? data.ipfs.ipnsError : '';
+  const ogImageError = typeof data?.ipfs?.ogImageError === 'string' && data.ipfs.ogImageError ? data.ipfs.ogImageError : '';
+  if (flags.json) {
+    const warnings = { ...(ipnsError ? { ipnsError } : {}), ...(ogImageError ? { ogImageError } : {}) };
+    return process.stdout.write(JSON.stringify({ ...data, ...warnings }) + '\n');
+  }
   const url = data?.url ?? data?.deploymentUrl ?? '';
   console.log(`[deploy] ${data?.id ?? 'done'}${url ? ` → ${url}` : ''}`);
   if (data?.ipfs?.cid) console.log(`[deploy] cid ${data.ipfs.cid}`);
   if (data?.ipfs?.ipnsUrl) console.log(`[deploy] ipns ${data.ipfs.ipnsUrl}`);
-  if (data?.statusMessage && data?.status !== 'ready') console.log(`[deploy] ${data.statusMessage}`);
+  if (data?.ipfs?.ogImageUrl) console.log(`[deploy] og:image ${data.ipfs.ogImageUrl}`);
+  if (ogImageError) process.stderr.write(`[deploy] warning: ${ogImageError}\n`);
+  if (ipnsError) {
+    process.stderr.write(`[deploy] warning: the IPNS name could not be updated (${ipnsError}). The site is pinned; re-run with --ipns to retry.\n`);
+  } else if (data?.statusMessage && data?.status !== 'ready') {
+    console.log(`[deploy] ${data.statusMessage}`);
+  }
+}
+
+/**
+ * Deploy-family error exit. Human mode first prints one readable
+ * `[deploy] <CODE>: <message>` line; both modes then emit the structured
+ * envelope (which carries the same code) and exit non-zero.
+ */
+async function deployHttpFailure(resp: Response, json: boolean) {
+  if (!json) {
+    const peek = await resp.clone().json().catch(() => null);
+    const error = peek?.error;
+    const code = error && typeof error === 'object' && typeof error.code === 'string'
+      ? error.code
+      : typeof error === 'string' && typeof peek?.message === 'string' ? error : '';
+    const message = error && typeof error === 'object' && typeof error.message === 'string'
+      ? error.message
+      : typeof peek?.message === 'string' ? peek.message : '';
+    if (code) {
+      process.stderr.write(`[deploy] ${code}${message ? `: ${message}` : ''}\n`);
+      if (code === 'IPFS_DEPLOY_SIGN_IN_REQUIRED') {
+        process.stderr.write('[deploy] This daemon serves a hosted workspace; IPFS deploys need a signed-in member.\n');
+      }
+    }
+  }
+  return structuredHttpFailure(resp);
 }
 
 // `od deploy config` reads or writes deploy provider settings through
@@ -13050,7 +13092,9 @@ Without settings flags, prints the saved (masked) settings.
 ipfs-kubo options:
   --from-env               Import IPFS_RPC_USER / IPFS_RPC_PASSWORD from the daemon
                            environment or your login shell profile.
-  --rpc-url <url>          Kubo RPC base URL (https, or http for localhost).
+  --rpc-url <url>          Kubo RPC URL (https, or http for localhost). A bare host
+                           such as https://rpc.prometheusags.ai (the default) gets
+                           /api/v0 appended; a URL with a path is used as given.
   --username <name>        RPC basic-auth user name.
   --password-stdin         Read the RPC password from stdin.
   --gateway-url <url>      Public gateway base URL for links.
@@ -13102,12 +13146,14 @@ Common:
     surfaceFetchError(err, base);
     process.exit(3);
   }
-  if (!resp.ok) return structuredHttpFailure(resp);
+  if (!resp.ok) return deployHttpFailure(resp, Boolean(flags.json));
   const data = await resp.json();
   if (flags.json) return process.stdout.write(JSON.stringify(data) + '\n');
   const config = data?.config ?? data;
   const source = data?.source ? ` (imported from ${data.source === 'login-shell' ? 'your login shell' : 'the daemon environment'})` : '';
   console.log(`[deploy config] ${config?.providerId ?? providerId}: ${config?.configured ? 'configured' : 'not configured'}${source}`);
   if (config?.rpcUrl) console.log(`[deploy config] rpc ${config.rpcUrl} as ${config.username || '(no user)'}`);
+  // Only whether a password is saved; the daemon never returns the value.
+  if (config?.providerId === 'ipfs-kubo') console.log(`[deploy config] password ${config.passwordMask ? 'saved' : 'not set'}`);
   if (config?.gatewayUrl) console.log(`[deploy config] gateway ${config.gatewayUrl}${config.ipnsDefault ? ', IPNS on by default' : ''}`);
 }

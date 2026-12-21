@@ -1,0 +1,17 @@
+[pmpo-elicit] Question from kbd-goal-spec
+ID: kbd-goal-spec-1797591326
+Criticality: high
+
+Specification complete. SPEC.md is ready (independent review: PASS). How do you want to proceed, and which D-008 option (OQ-1: A, B or C)?
+
+Hints: Approve — begin Creation,Request revision,Stop here
+
+To respond, write result.json in this directory with:
+{
+  "kind": "result",
+  "id": "kbd-goal-spec-1797591326",
+  "answer": "<your answer here>",
+  "provenance": "user"
+}
+
+Optional fields: source_ref, confidence (0-1), evidence ([{source_url, claim}])

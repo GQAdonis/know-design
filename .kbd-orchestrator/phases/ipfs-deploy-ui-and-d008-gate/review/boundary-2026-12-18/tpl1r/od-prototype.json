@@ -1,0 +1,302 @@
+{
+  "version": 1,
+  "entry": "index.html",
+  "title": "Reading List",
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/api/books",
+      "kind": "list",
+      "entity": "books",
+      "params": [],
+      "fields": [],
+      "target": "#books",
+      "swap": "innerHTML",
+      "responses": [
+        {
+          "status": 200,
+          "component": "BookRow",
+          "triggers": [],
+          "oob": []
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/books",
+      "kind": "create",
+      "entity": "books",
+      "params": [],
+      "fields": [
+        "title",
+        "author",
+        "status",
+        "cover",
+        "width"
+      ],
+      "target": "#books",
+      "swap": "beforeend",
+      "responses": [
+        {
+          "status": 422,
+          "when": "!form.title.length",
+          "component": "TitleError"
+        },
+        {
+          "status": 200,
+          "component": "BookRow",
+          "triggers": [
+            "book-added"
+          ],
+          "oob": []
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/books/:id/edit",
+      "kind": "form",
+      "entity": "books",
+      "params": [
+        "id"
+      ],
+      "fields": [],
+      "target": "#book-{{item.id}}",
+      "swap": "innerHTML",
+      "responses": [
+        {
+          "status": 200,
+          "component": "BookEdit",
+          "triggers": [],
+          "oob": []
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/books/:id",
+      "kind": "detail",
+      "entity": "books",
+      "params": [
+        "id"
+      ],
+      "fields": [],
+      "target": "#book-{{item.id}}",
+      "swap": "innerHTML",
+      "responses": [
+        {
+          "status": 200,
+          "component": "BookRow",
+          "triggers": [],
+          "oob": []
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/books/:id",
+      "kind": "update",
+      "entity": "books",
+      "params": [
+        "id"
+      ],
+      "fields": [
+        "title",
+        "author",
+        "status",
+        "cover",
+        "width"
+      ],
+      "target": "#book-{{item.id}}",
+      "swap": "innerHTML",
+      "responses": [
+        {
+          "status": 422,
+          "when": "!form.title.length",
+          "component": "TitleError"
+        },
+        {
+          "status": 200,
+          "component": "BookRow",
+          "triggers": [
+            "book-saved"
+          ],
+          "oob": []
+        }
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/books/:id",
+      "kind": "update",
+      "entity": "books",
+      "params": [
+        "id"
+      ],
+      "fields": [
+        "status"
+      ],
+      "target": "#book-{{item.id}}",
+      "swap": "innerHTML",
+      "responses": [
+        {
+          "status": 200,
+          "component": "BookRow",
+          "triggers": [
+            "status-saved"
+          ],
+          "oob": []
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/books/:id",
+      "kind": "delete",
+      "entity": "books",
+      "params": [
+        "id"
+      ],
+      "fields": [],
+      "target": "#book-{{item.id}}",
+      "swap": "outerHTML",
+      "responses": [
+        {
+          "status": 200,
+          "triggers": [
+            "book-deleted"
+          ],
+          "oob": []
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "AddBook",
+      "entity": "books",
+      "routes": [
+        "POST /api/books"
+      ],
+      "repeats": false
+    },
+    {
+      "name": "BookList",
+      "entity": "books",
+      "routes": [
+        "GET /api/books"
+      ],
+      "repeats": false
+    },
+    {
+      "name": "BookRow",
+      "entity": "books",
+      "routes": [
+        "GET /api/books/:id/edit",
+        "PATCH /api/books/:id",
+        "DELETE /api/books/:id"
+      ],
+      "repeats": true
+    },
+    {
+      "name": "BookEdit",
+      "entity": "books",
+      "routes": [
+        "PUT /api/books/:id",
+        "GET /api/books/:id"
+      ],
+      "repeats": true
+    },
+    {
+      "name": "DeleteDialog",
+      "entity": "books",
+      "routes": [
+        "DELETE /api/books/:id"
+      ],
+      "repeats": false
+    },
+    {
+      "name": "TitleError",
+      "entity": "books",
+      "routes": [],
+      "repeats": false
+    }
+  ],
+  "state": [
+    {
+      "component": "BookList",
+      "fields": {
+        "layout": "string"
+      }
+    }
+  ],
+  "entities": [
+    {
+      "name": "books",
+      "fields": {
+        "id": "string",
+        "title": "string",
+        "author": "string",
+        "status": "string",
+        "cover": "url",
+        "width": "string"
+      }
+    }
+  ],
+  "tokens": {
+    "source": "index.html :root",
+    "roles": [
+      "canvas",
+      "surface",
+      "raised",
+      "chrome",
+      "text",
+      "muted",
+      "hover",
+      "accent",
+      "surface-light",
+      "accent-text",
+      "active",
+      "focus",
+      "destructive",
+      "danger-hover",
+      "danger-soft",
+      "outline",
+      "forest",
+      "mint",
+      "paper",
+      "teal",
+      "rust",
+      "gold",
+      "reading-bg",
+      "reading-ink",
+      "done-bg",
+      "done-ink",
+      "later-bg",
+      "later-ink",
+      "shade",
+      "font",
+      "serif",
+      "body",
+      "small",
+      "label",
+      "headline",
+      "title",
+      "space-1",
+      "space-2",
+      "space-3",
+      "space-4",
+      "space-5",
+      "space-6",
+      "space-8",
+      "radius",
+      "control",
+      "duration-fast",
+      "duration-normal",
+      "ease-out",
+      "od-gap",
+      "od-icon-size",
+      "fill"
+    ]
+  }
+}

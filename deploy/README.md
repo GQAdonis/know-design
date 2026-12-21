@@ -83,6 +83,26 @@ through that authenticated proxy. It disables daemon-side bearer enforcement for
 all `/api/*` requests, so direct access to the daemon must remain blocked. The
 Compose variable maps to daemon env `OD_DISABLE_API_AUTH`.
 
+### Deployment surface and IPFS deploy (KnowDesign)
+
+Two daemon environment variables decide who may deploy to IPFS (and change the
+IPFS settings) on a hosted daemon:
+
+- `OD_DEPLOYMENT_SURFACE`: `desktop` (also when unset or empty) or `web`. Set
+  `web` for a hosted deployment. Any other value makes the daemon refuse to
+  start. The packaged desktop app and `pnpm tools-dev` leave it unset, so local
+  use needs no sign-in.
+- `OD_GATE_SHARED_SECRET`: the secret the ingress gate adds as the
+  `X-Flint-Gate-Secret` header next to `X-Flint-User-Id`. On `web`, a request
+  counts as a signed-in member only when both headers are present and the
+  secret matches (constant-time comparison). Headers without a matching
+  secret are ignored. If this variable is unset, nobody is a member and IPFS
+  deploy is refused with `403 IPFS_DEPLOY_SIGN_IN_REQUIRED`.
+
+Pass both to the daemon process environment (they are not Compose variables).
+The gate must be the only ingress, because anyone holding the secret can assert
+any user. Vercel and Cloudflare Pages deploys are not affected.
+
 Pin a specific published image with a digest instead of the mutable `latest` tag:
 
 ```bash

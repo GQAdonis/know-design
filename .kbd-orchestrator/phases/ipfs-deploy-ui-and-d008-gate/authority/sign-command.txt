@@ -1,0 +1,10 @@
+Amendment for ipfs-deploy-ui-and-d008-gate, regenerated 2026-12-21T16:43:56Z
+New contract digest: 376269ea810cda23147de1e708653fb817092fe05e9e131f16b1ad586bbfee0c
+Previous digest:     4b60f966350d5b3ec14197c2aae60149f500983836fa9b74ff787f92d5c48f08
+
+1. Sign (run from the repository root; use your operator SSH key):
+   ssh-keygen -Y sign -f ~/.ssh/id_ed25519 -n prometheus-kbd-scope-amendment .kbd-orchestrator/phases/ipfs-deploy-ui-and-d008-gate/authority/amend-contract-post-contract-scope.json
+
+2. Adoption (the agent runs these after the .sig file exists):
+   cp .kbd-orchestrator/phases/ipfs-deploy-ui-and-d008-gate/authority/proposed-adopted-contract.json .kbd-orchestrator/phases/ipfs-deploy-ui-and-d008-gate/adopted-contract.json
+   bash ~/.prometheus/plugins/prometheus-skill-pack/current/shared/scripts/kbd-contract-adopt.sh .kbd-orchestrator/phases/ipfs-deploy-ui-and-d008-gate/adopted-contract.json --supersedes contract-adoption-ipfs-deploy-ui-and-d008-gate-4b60f966 --amendment <manifest> --signature <manifest>.sig

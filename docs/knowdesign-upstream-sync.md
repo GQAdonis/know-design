@@ -78,3 +78,15 @@ Provider logic lives in new files (`apps/daemon/src/deploy/ipfs.ts`, `apps/web/s
 - `plugins/_official/scenarios/od-axum-export/` is a new KnowDesign scenario folder; `apps/daemon/tests/plugins-bundled-scenarios-roster.test.ts` registers it as a `tune-collab` sibling (one line).
 - `apps/daemon/src/project-ignored-dirs.ts`: appended `isPrototypeRuntimeDir` / `shouldSkipProjectDir`, which keep a `vendor/` folder visible when it holds the htmx prototype runtime markers (`MANIFEST.json` and `od-mock.js`). `IGNORED_PROJECT_DIR_NAMES` is unchanged.
 - `apps/daemon/src/projects.ts`: `listFiles`, `listProjectFolders` and `collectArchiveEntries` use `shouldSkipProjectDir`; the two directory collectors take an async `(name, fullPath)` filter.
+
+### ipfs-deploy-ui-and-d008-gate (2026-12-18)
+
+New files: `packages/contracts/src/api/ipfs-deploy.ts` (`DEFAULT_IPFS_RPC_URL`, `ipfsRpcApiBase`), `packages/contracts/src/capabilities.ts` (D-008 `DeploymentSurface` / `Principal` / `resolveCapabilities` / `parseDeploymentSurface`), `apps/daemon/src/deploy/surface-gate.ts`. Additive edits:
+
+- `packages/contracts/src/index.ts`: two `export *` lines.
+- `packages/contracts/src/errors.ts`: `IPFS_*` codes appended before `INTERNAL_ERROR`.
+- `packages/contracts/src/api/projects.ts`: optional `IpfsDeploymentInfo.ipnsError`.
+- `apps/daemon/src/server.ts`: `createDeploySurfaceGateFromEnv` after the `OD_API_TOKEN` guard; `ipfsDeployGate` in `deployDeps`.
+- `apps/daemon/src/routes/deploy.ts`: `requireIpfsDeployCapability` before IPFS config PUT, import-env and IPFS deploy.
+- `apps/daemon/src/cli.ts`: `deployHttpFailure`, IPNS warning, `password saved` line in `od deploy config`.
+- `deploy/README.md`: `OD_DEPLOYMENT_SURFACE` / `OD_GATE_SHARED_SECRET`.

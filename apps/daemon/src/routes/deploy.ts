@@ -1,4 +1,4 @@
-import type { Express } from 'express';
+import type { Express, Request, Response } from 'express';
 import type { RouteDeps } from '../server-context.js';
 import type { AuthorizeProjectRequest } from '../collab/project-request-authority.js';
 import { clientRequestIdFor } from '../http/client-request-id.js';
@@ -14,7 +14,25 @@ export function registerDeployRoutes(app: Express, ctx: RegisterDeployRoutesDeps
   const { PROJECTS_DIR } = ctx.paths;
   const { randomUUID } = ctx.ids;
   const { getProject } = ctx.projectStore;
-  const { VERCEL_PROVIDER_ID, CLOUDFLARE_PAGES_PROVIDER_ID, isDeployProviderId, publicDeployConfigForProvider, readDeployConfig, writeDeployConfig, listCloudflarePagesZones, DeployError, listDeployments, publicDeployments, getDeployment, buildDeployFileSet, cloudflarePagesProjectNameForDeploy, deployToCloudflarePages, deployToVercel, upsertDeployment, publicDeployment, cloudflarePagesDeploymentMetadata, prepareDeployPreflight, IPFS_KUBO_PROVIDER_ID, deployToIpfs, importIpfsEnv } = ctx.deploy;
+  const { VERCEL_PROVIDER_ID, CLOUDFLARE_PAGES_PROVIDER_ID, isDeployProviderId, publicDeployConfigForProvider, readDeployConfig, writeDeployConfig, listCloudflarePagesZones, DeployError, listDeployments, publicDeployments, getDeployment, buildDeployFileSet, cloudflarePagesProjectNameForDeploy, deployToCloudflarePages, deployToVercel, upsertDeployment, publicDeployment, cloudflarePagesDeploymentMetadata, prepareDeployPreflight, IPFS_KUBO_PROVIDER_ID, deployToIpfs, importIpfsEnv, ipfsDeployGate, renderIpfsOgImage } = ctx.deploy;
+
+  /**
+   * D-008: IPFS deploy, IPFS settings writes and env import need the
+   * `deploy.ipfs` capability for this deployment surface (always held on
+   * desktop; on hosted web only by a gate-verified member). Answers 403
+   * IPFS_DEPLOY_SIGN_IN_REQUIRED and returns false otherwise, before any
+   * request to the IPFS node. Vercel and Cloudflare Pages never pass here.
+   */
+  const requireIpfsDeployCapability = (req: Request, res: Response): boolean => {
+    if (ipfsDeployGate.allows(req.headers, 'deploy.ipfs')) return true;
+    sendApiError(
+      res,
+      403,
+      'IPFS_DEPLOY_SIGN_IN_REQUIRED',
+      'Sign in to deploy to IPFS. This hosted workspace allows IPFS deploys only for signed-in members.',
+    );
+    return false;
+  };
 
   /**
    * A DeployError now carries a specific `code` (MISSING_REFERENCES,
@@ -43,6 +61,9 @@ export function registerDeployRoutes(app: Express, ctx: RegisterDeployRoutesDeps
       if (!isDeployProviderId(providerId)) {
         return sendApiError(res, 400, 'BAD_REQUEST', 'unsupported deploy provider');
       }
+      // D-008: the operator's IPFS node identity (username, RPC host) is not
+      // readable by callers who may not deploy to it.
+      if (providerId === IPFS_KUBO_PROVIDER_ID && !requireIpfsDeployCapability(req, res)) return;
       /** @type {import('@open-design/contracts').DeployConfigResponse} */
       const body = publicDeployConfigForProvider(providerId, await readDeployConfig(providerId));
       res.json(body);
@@ -59,6 +80,7 @@ export function registerDeployRoutes(app: Express, ctx: RegisterDeployRoutesDeps
       if (!isDeployProviderId(providerId)) {
         return sendApiError(res, 400, 'BAD_REQUEST', 'unsupported deploy provider');
       }
+      if (providerId === IPFS_KUBO_PROVIDER_ID && !requireIpfsDeployCapability(req, res)) return;
       /** @type {import('@open-design/contracts').DeployConfigResponse} */
       const body = await writeDeployConfig(providerId, input);
       res.json(body);
@@ -76,6 +98,7 @@ export function registerDeployRoutes(app: Express, ctx: RegisterDeployRoutesDeps
       if (providerId !== IPFS_KUBO_PROVIDER_ID) {
         return sendApiError(res, 400, 'BAD_REQUEST', 'env import is only supported for ipfs-kubo');
       }
+      if (!requireIpfsDeployCapability(req, res)) return;
       /** @type {import('@open-design/contracts').ImportDeployEnvResponse} */
       const body = await importIpfsEnv();
       res.json(body);
@@ -118,7 +141,7 @@ export function registerDeployRoutes(app: Express, ctx: RegisterDeployRoutesDeps
     const startedAt = Date.now();
     let stage: 'file_plan' | 'provider' = 'file_plan';
     try {
-      const { fileName, providerId = VERCEL_PROVIDER_ID, cloudflarePages, target: rawTarget, ipns } = req.body || {};
+      const { fileName, providerId = VERCEL_PROVIDER_ID, cloudflarePages, target: rawTarget, ipns, openGraph } = req.body || {};
       // Omitted target defaults to production; any supplied value must be exact.
       if (rawTarget !== undefined && rawTarget !== 'preview' && rawTarget !== 'production') {
         return sendApiError(res, 400, 'BAD_REQUEST', 'invalid target: expected "preview" or "production"');
@@ -150,6 +173,7 @@ export function registerDeployRoutes(app: Express, ctx: RegisterDeployRoutesDeps
       if (typeof fileName !== 'string' || !fileName.trim()) {
         return sendApiError(res, 400, 'BAD_REQUEST', 'fileName required');
       }
+      if (providerId === IPFS_KUBO_PROVIDER_ID && !requireIpfsDeployCapability(req, res)) return;
       const deployProject = getProject(db, req.params.id);
       if (!deployProject) {
         return sendApiError(res, 404, 'PROJECT_NOT_FOUND', 'project not found');
@@ -185,6 +209,8 @@ export function registerDeployRoutes(app: Express, ctx: RegisterDeployRoutesDeps
             files,
             projectId: req.params.id,
             ipns: typeof ipns === 'boolean' ? ipns : undefined,
+            openGraph: openGraph === true,
+            renderOgImage: renderIpfsOgImage ?? null,
           })
         : providerId === CLOUDFLARE_PAGES_PROVIDER_ID
         ? await deployToCloudflarePages({

@@ -1579,10 +1579,21 @@ export function rewriteCssReferences(css: string, baseDir: string, share?: Share
     });
 }
 
+/**
+ * A reference that still carries an unrendered `{{placeholder}}` names no
+ * project file: its value is filled in at runtime (for example by the od-mock
+ * response templates of an HTMX prototype). It is neither a deploy dependency
+ * nor something to rewrite.
+ */
+function hasUnrenderedPlaceholder(reference: string): boolean {
+  return /\{\{[^{}]*\}\}/.test(reference);
+}
+
 export function resolveReferencedPath(raw: unknown, baseDir: string) {
   if (typeof raw !== 'string') return null;
   const trimmed = raw.trim();
   if (!trimmed || trimmed.startsWith('#')) return null;
+  if (hasUnrenderedPlaceholder(trimmed)) return null;
   if (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(trimmed)) return null;
   if (trimmed.startsWith('//')) return null;
   const withoutHash = trimmed.split('#')[0] ?? '';

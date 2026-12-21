@@ -1,0 +1,311 @@
+{
+  "contractVersion": "1",
+  "kind": "kbd.adopted-contract",
+  "identity": {
+    "projectId": "a8c368f8-482a-4e04-80fc-3bca9a14e864",
+    "runId": "deploy-web-to-knowme-k8s-20260914T102437Z",
+    "phaseId": "ipfs-deploy-ui-and-d008-gate",
+    "planRevision": null,
+    "contractDigest": null
+  },
+  "digestNormalization": {
+    "algorithm": "sha256",
+    "command": "jq -S -c 'del(.identity.contractDigest) | del(.identity.planRevision)'",
+    "rationale": "Identity stamps are excluded so stamping does not change the digest.",
+    "stalenessRule": "REJECT-STALE when the recomputed digest differs from the latest non-superseded adoption decision for this contract path."
+  },
+  "adoptionSource": "Operator approval 2026-12-18 of .kbd-orchestrator/goals/finish-htmx-ipfs-deploy/SPEC.md: spec approved, D-008 option A, live IPFS publishing with real credentials approved, RPC URL configurable with default https://rpc.prometheusags.ai. Successor started under signed authority (start-successor-ipfs-deploy-ui-and-d008-gate.json).",
+  "decisionOwner": "Travis James (operator)",
+  "amendmentPolicy": "Material scope or acceptance changes require a signed amend-contract manifest.",
+  "releaseClaim": {
+    "userOperation": "Deploy a KnowDesign design to the operator IPFS node from the packaged desktop app and the web UI via a visible Share action, with configurable RPC URL (default https://rpc.prometheusags.ai), shell credential import, copyable CID/gateway/IPNS results and clear error messages; hosted web deploy requires a gate-verified member.",
+    "supportedEnvironments": [
+      "Packaged macOS desktop app launched from Finder",
+      "Web UI served by the packaged app web sidecar in Chromium",
+      "od CLI with Node 24",
+      "Daemon with OD_DEPLOYMENT_SURFACE=web (tests and local hosted-mode run)"
+    ],
+    "explicitUnknowns": [
+      "Whether the packaged web sidecar accepts deploy API calls from an external browser without the desktop token",
+      "IPNS propagation time on ipfs.prometheusags.ai",
+      "Whether the configured agent CLI completes a TPL-1R generation"
+    ]
+  },
+  "statusVocabulary": [
+    "PASS",
+    "FAIL",
+    "BLOCKED",
+    "PARTIAL",
+    "NOT_EXERCISED"
+  ],
+  "functionalScope": [
+    "Top-level Deploy to IPFS share action with settings, progress, results with copy, localized errors",
+    "Configurable RPC URL with bare-host default and /api/v0 derivation",
+    "Daemon request timeouts and error codes IPFS_UNREACHABLE, IPFS_PIN_FAILED; codes registered in contracts",
+    "D-008 option A: OD_DEPLOYMENT_SURFACE, Principal/resolveCapabilities slice for deploy.ipfs, gate shared secret",
+    "od CLI parity: URL setting, error codes, IPNS warning",
+    "TPL-1 re-confirmation and phase record corrections"
+  ],
+  "resilienceScope": {
+    "policy": "Adopted requirements never defer via budget overflow (exhaustion => checkpoint+BLOCKED).",
+    "deferredOptional": [
+      "Server-sent step progress",
+      "Unpin/delete deployment UI"
+    ]
+  },
+  "exclusions": [
+    "Full identity-and-collaboration (Kratos/flint-gate deployment, owner scoping)",
+    "Vercel/Cloudflare placement changes",
+    "Merging external skill PRs",
+    "Chromium LNA limit for sandboxed previews on loopback in external browsers"
+  ],
+  "requiredSafetyChecks": [
+    "IPFS password never logged, returned to a client, written into uploaded files or stored outside the 0600 provider config",
+    "Live IPFS publish only for the scenarios the operator approved on 2026-12-18",
+    "Hosted web surface requires a gate-verified member for IPFS deploy (D-008 option A)",
+    "pnpm guard and pnpm typecheck pass",
+    "No Co-authored-by trailers in commits; nothing pushed without operator request",
+    "i18n keys in apps/web/src/i18n/types.ts and all 19 locales",
+    "Back up /Applications/KnowDesign.app and the IPFS provider config before replacing/altering them; stop only processes the agent started"
+  ],
+  "budgets": {
+    "timeMinutes": 900,
+    "toolCalls": 900,
+    "repairAttempts": 3,
+    "noProgressLimit": 3,
+    "tokenBudget": "UNKNOWN",
+    "exhaustion": "checkpoint + BLOCKED; never silent PASS."
+  },
+  "evidenceInvalidation": "Evidence is keyed by contract digest, HEAD at the boundary and the Kubo RPC host. Only evidence whose key changed is invalidated.",
+  "workerRoutes": {
+    "agent": "claude-code",
+    "model": "claude-opus-5-5",
+    "billing": "operator subscription",
+    "subagents": "read-only research and independent review only",
+    "reviewRoundsMax": 2
+  },
+  "boundaryPacket": {
+    "postImplementationOnly": true,
+    "singleRun": true,
+    "commands": [
+      "pnpm install --frozen-lockfile",
+      "pnpm guard",
+      "pnpm typecheck",
+      "pnpm --filter @open-design/contracts exec vitest run tests/capabilities.test.ts",
+      "pnpm --filter @open-design/daemon exec vitest run tests/deploy-ipfs.test.ts tests/deploy-ipfs-env-import.test.ts tests/deploy-prototype-manifest.test.ts tests/deploy-surface-gate.test.ts tests/cli-deploy.test.ts",
+      "pnpm --filter @open-design/web exec vitest run tests/components/ipfs-deploy-fields.test.tsx tests/components/FileViewer.ipfs-share-action.test.tsx tests/i18n/ipfs-deploy-keys.test.ts tests/design-templates",
+      "node --experimental-strip-types design-templates/htmx-alpine-prototype/scripts/validate-manifest.ts design-templates/htmx-alpine-prototype",
+      "pnpm lint:craft",
+      "OD_BUILD_PROFILE=knowdesign pnpm tools-pack mac build --namespace knowdesign --to all; back up and install /Applications/KnowDesign.app; launch from Finder",
+      "Live: UI-DESK-1, UI-WEB-1, CLI-1, GW-1, ERR-1, ERR-2, TPL-1R, SEC-1, D008-1 hosted-mode run",
+      "prometheus-ui-review on the final diff"
+    ],
+    "requiredApprovals": "Granted 2026-12-18: live IPFS publishes for the listed scenarios, packaged build and install. Commits allowed locally; no push.",
+    "receipts": [
+      "review/boundary-<date>/README.md with commands, exit codes, CIDs, IPNS name, status tables, screenshots"
+    ],
+    "cleanup": [
+      "Restore IPFS config after ERR runs",
+      "Remove temp fixture roots",
+      "Leave CIDs pinned and IPNS key in place"
+    ],
+    "stopConditions": [
+      "Any requiredSafetyChecks failure",
+      "Budget exhaustion: checkpoint + BLOCKED"
+    ]
+  },
+  "scenarioMatrix": [
+    {
+      "id": "UI-DESK-1",
+      "name": "Desktop click-through deploy with default URL and shell-imported credentials",
+      "rules": [
+        "BR-1",
+        "BR-2",
+        "BR-2b",
+        "BR-3",
+        "BR-4",
+        "BR-12"
+      ],
+      "productionEntry": "Freshly built /Applications/KnowDesign.app (OD_BUILD_PROFILE=knowdesign) launched from Finder; Share -> Deploy to IPFS (top level) on an existing HTMX prototype project P",
+      "oracle": "Settings show default https://rpc.prometheusags.ai; Import from shell reports login-shell source with masked password; progress state shown; result shows bafy CIDv1, gateway URL and IPNS URL; each copy button clipboard equals displayed value (pbpaste); Kubo pin/ls lists the CID recursive",
+      "negativeControl": "Before the change the IPFS action is only inside More sharing options (screenshot of predecessor build not required; source baseline FileViewer.tsx:17952)",
+      "evidence": "Screenshots per step, pbpaste values, pin/ls output, CID and IPNS name"
+    },
+    {
+      "id": "UI-WEB-1",
+      "name": "Web UI deploy of the same project via the packaged web sidecar URL",
+      "rules": [
+        "BR-1",
+        "BR-4",
+        "BR-12"
+      ],
+      "productionEntry": "Chromium at the packaged app web sidecar URL; Share -> Deploy to IPFS on P",
+      "oracle": "Pinned CIDv1 returned; IPNS name equals UI-DESK-1. If the sidecar refuses API calls without the desktop token: fallback to tools-dev with fresh data root, recorded PARTIAL (not PASS)",
+      "negativeControl": "n/a (equality check is the oracle)",
+      "evidence": "Screenshots, CID, IPNS name comparison"
+    },
+    {
+      "id": "CLI-1",
+      "name": "od deploy with IPNS against the packaged daemon",
+      "rules": [
+        "BR-11",
+        "BR-12",
+        "BR-4"
+      ],
+      "productionEntry": "od deploy <P> --file index.html --provider ipfs-kubo --ipns --json --daemon-url <packaged daemon>",
+      "oracle": "Exit 0; JSON has CIDv1 url and ipnsName equal to UI-DESK-1",
+      "negativeControl": "Same command with a wrong password (ERR-1 window) exits non-zero with IPFS_AUTH_FAILED",
+      "evidence": "JSON output"
+    },
+    {
+      "id": "GW-1",
+      "name": "Gateway serves every deployed file and the prototype works there",
+      "rules": [
+        "BR-4"
+      ],
+      "productionEntry": "curl and Chromium against https://ipfs.prometheusags.ai/ipfs/<cid>/",
+      "oracle": "Every uploaded file 200 (5 tries / 2 min); non-uploaded path 404; RPC name/resolve of IPNS name returns /ipfs/<cid> (else FAIL); gateway IPNS root 200 within 10 min (else BLOCKED with resolve evidence); od-mock CRUD list/validation/create/edit/delete works at CID URL",
+      "negativeControl": "Non-uploaded path returns 404",
+      "evidence": "Status table, resolve output, screenshots"
+    },
+    {
+      "id": "ERR-1",
+      "name": "Wrong password yields localized auth error and no row",
+      "rules": [
+        "BR-5"
+      ],
+      "productionEntry": "Desktop UI on a throwaway project after UI-DESK-1/UI-WEB-1/CLI-1, config backed up and restored byte-identically",
+      "oracle": "Localized credentials-rejected message, focus on Edit settings; deployments row count unchanged; config checksum identical after restore",
+      "negativeControl": "Correct password succeeds (UI-DESK-1)",
+      "evidence": "Screenshot, row counts, checksums"
+    },
+    {
+      "id": "ERR-2",
+      "name": "Unreachable node yields IPFS_UNREACHABLE",
+      "rules": [
+        "BR-6"
+      ],
+      "productionEntry": "RPC URL https://ipfs-unreachable.invalid/api/v0 on throwaway project",
+      "oracle": "API code IPFS_UNREACHABLE, localized message with Retry",
+      "negativeControl": "Reachable node succeeds (UI-DESK-1)",
+      "evidence": "Screenshot, API body"
+    },
+    {
+      "id": "ERR-3",
+      "name": "Pin failure and IPNS failure handling",
+      "rules": [
+        "BR-7",
+        "BR-4"
+      ],
+      "productionEntry": "Daemon/CLI/web tests with fake Kubo",
+      "oracle": "add 500 -> IPFS_PIN_FAILED and no row; name/publish failure -> success with ipnsError, UI shows CID + IPNS warning + Retry IPNS, CLI prints warning",
+      "negativeControl": "Healthy fake Kubo succeeds without warning",
+      "evidence": "apps/daemon/tests/deploy-ipfs.test.ts, apps/daemon/tests/cli-deploy.test.ts, apps/web/tests/components/ipfs-deploy-fields.test.tsx, apps/web/tests/components/FileViewer.ipfs-share-action.test.tsx output"
+    },
+    {
+      "id": "SHARE-1",
+      "name": "Top-level share action states and keyboard access",
+      "rules": [
+        "BR-1"
+      ],
+      "productionEntry": "apps/web/tests/components/FileViewer.ipfs-share-action.test.tsx",
+      "oracle": "Action visible at top level; disabled with reason while streaming or view-only; absent for non-shareable artifacts; reachable by Tab and activatable by Enter/Space",
+      "negativeControl": "Non-shareable artifact shows no action",
+      "evidence": "Test output"
+    },
+    {
+      "id": "I18N-1",
+      "name": "All new IPFS strings exist and are translated in 19 locales",
+      "rules": [
+        "BR-9"
+      ],
+      "productionEntry": "apps/web/tests/i18n/ipfs-deploy-keys.test.ts + pnpm typecheck + screenshots de/ar",
+      "oracle": "Every new/changed key non-empty in 19 locales, differs from en except allow-list/exemptions, same placeholders; de and ar screenshots without clipping",
+      "negativeControl": "A key equal to en outside the exemption list fails the test",
+      "evidence": "Test output, screenshots"
+    },
+    {
+      "id": "SEC-1",
+      "name": "Password never leaves the provider config",
+      "rules": [
+        "BR-8"
+      ],
+      "productionEntry": "Leak scan with the real password as sentinel",
+      "oracle": "No occurrence in config GET/PUT, import-env, deploy (success + each error path), deployments list, od deploy --json, daemon/desktop/web logs, uploaded files",
+      "negativeControl": "Planted sentinel is detected",
+      "evidence": "Scan output"
+    },
+    {
+      "id": "D008-1",
+      "name": "Hosted web surface requires a gate-verified member (option A)",
+      "rules": [
+        "BR-10",
+        "BR-11"
+      ],
+      "productionEntry": "packages/contracts/tests/capabilities.test.ts, apps/daemon/tests/deploy-surface-gate.test.ts, live hosted-mode daemon with fake Kubo",
+      "oracle": "desktop/local allowed; web anonymous, raw X-Flint-* without secret and wrong secret denied 403 IPFS_DEPLOY_SIGN_IN_REQUIRED with no node call; web member with secret allowed; unknown OD_DEPLOYMENT_SURFACE refuses start; od deploy against hosted daemon without gate headers exits non-zero printing the code",
+      "negativeControl": "Member with valid secret is allowed",
+      "evidence": "Test output, CLI transcript"
+    },
+    {
+      "id": "TPL-1R",
+      "name": "Template generation re-confirmed on the post-merge packaged build",
+      "rules": [
+        "BR-13"
+      ],
+      "productionEntry": "UI-DESK-1 build: new project from htmx-alpine-prototype, real agent generation",
+      "oracle": "od-mock CRUD works in desktop preview; vendor/ matches MANIFEST; od-prototype.json passes validate-manifest.ts",
+      "negativeControl": "A fresh non-template project has none of these files",
+      "evidence": "Evidence directory"
+    },
+    {
+      "id": "URL-1",
+      "name": "RPC URL configurable with bare-host default",
+      "rules": [
+        "BR-2b"
+      ],
+      "productionEntry": "apps/daemon/tests/deploy-ipfs.test.ts, web component test, od CLI",
+      "oracle": "Default -> https://rpc.prometheusags.ai/api/v0/add; bare host with / gets /api/v0; explicit path used as given; legacy .../api/v0 unchanged; http only for localhost; UI change persists and Reset to default restores the bare host; od sets and reads URL without password",
+      "negativeControl": "http non-localhost URL rejected with IPFS_RPC_URL_INVALID",
+      "evidence": "Test output"
+    },
+    {
+      "id": "REG-1",
+      "name": "Focused regression suites and repo checks pass",
+      "rules": [
+        "all"
+      ],
+      "productionEntry": "pnpm guard; pnpm typecheck; focused daemon/web/template suites incl. new tests",
+      "oracle": "All exit 0",
+      "negativeControl": "n/a",
+      "evidence": "Exit codes"
+    },
+    {
+      "id": "UX-1",
+      "name": "UI review of the share/deploy flow",
+      "rules": [
+        "BR-1",
+        "BR-3",
+        "BR-4",
+        "BR-5",
+        "BR-6",
+        "BR-7"
+      ],
+      "productionEntry": "prometheus-ui-review on the final diff",
+      "oracle": "No blocking finding; keyboard path, visible focus, focus on result/Edit settings, aria-live progress and Copied, AA contrast, RTL mirroring checked",
+      "negativeControl": "n/a",
+      "evidence": "Review report"
+    },
+    {
+      "id": "REFL-1",
+      "name": "Phase records corrected",
+      "rules": [
+        "BR-14"
+      ],
+      "productionEntry": "reflection.md (predecessor) and decision-log.md",
+      "oracle": "TPL-1 PASS with evidence, D-008 option A, goals 1-6 MET with evidence links",
+      "negativeControl": "n/a",
+      "evidence": "File diff"
+    }
+  ]
+}

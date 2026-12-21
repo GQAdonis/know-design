@@ -1,0 +1,118 @@
+{
+  "changeId": "boundary-and-records",
+  "schemaVersion": "1",
+  "tasks": [
+    {
+      "id": "1",
+      "title": "Run the B4 packet: install, contracts build, guard, typecheck, focused contracts/daemon/web tests, template manifest validation",
+      "done": true,
+      "doneAt": "2026-12-20T11:35:15Z",
+      "doneBy": "claude-code"
+    },
+    {
+      "id": "2",
+      "title": "Owner-authorized B5 repair (duplicate gateway link) and REG-1 owner decision option A; rerun focused suites",
+      "done": true,
+      "doneAt": "2026-12-20T11:36:43Z",
+      "doneBy": "claude-code"
+    },
+    {
+      "id": "3",
+      "title": "Build the packaged KnowDesign app with OD_BUILD_PROFILE=knowdesign, back up and install (build 18)",
+      "done": true,
+      "doneAt": "2026-12-20T11:36:49Z",
+      "doneBy": "claude-code"
+    },
+    {
+      "id": "4",
+      "title": "UI-DESK-1: live desktop deploy with CID, IPNS and link preview (owner click-through, owner-verified)",
+      "done": true,
+      "doneAt": "2026-12-20T11:36:55Z",
+      "doneBy": "claude-code"
+    },
+    {
+      "id": "5",
+      "title": "CLI-1: live od deploy with --ipns against the packaged daemon",
+      "done": true,
+      "doneAt": "2026-12-20T11:37:00Z",
+      "doneBy": "claude-code"
+    },
+    {
+      "id": "6",
+      "title": "Run pnpm lint:craft from the boundary packet",
+      "done": true,
+      "doneAt": "2026-12-20T11:56:26Z",
+      "doneBy": "claude-code"
+    },
+    {
+      "id": "7",
+      "title": "UI-WEB-1: web UI deploy through the packaged web sidecar URL",
+      "done": true,
+      "doneAt": "2026-12-20T12:03:24Z",
+      "doneBy": "claude-code"
+    },
+    {
+      "id": "8",
+      "title": "D008-1: live hosted-mode daemon run with fake Kubo",
+      "done": true,
+      "doneAt": "2026-12-20T12:09:46Z",
+      "doneBy": "claude-code"
+    },
+    {
+      "id": "9",
+      "title": "GW-1: gateway serves every deployed file, 404 on a non-uploaded path, IPNS name/resolve check",
+      "done": true,
+      "doneAt": "2026-12-20T13:13:34Z",
+      "doneBy": "claude-code"
+    },
+    {
+      "id": "10",
+      "title": "ERR-1 and ERR-2 live error runs on a throwaway project; restore the IPFS config byte-identically",
+      "done": true,
+      "doneAt": "2026-12-20T12:17:02Z",
+      "doneBy": "claude-code"
+    },
+    {
+      "id": "11",
+      "title": "SEC-1: live leak scan with the real password as sentinel",
+      "done": true,
+      "doneAt": "2026-12-20T12:19:29Z",
+      "doneBy": "claude-code"
+    },
+    {
+      "id": "12",
+      "title": "TPL-1R: re-confirm template generation on the post-merge packaged build",
+      "done": true,
+      "doneAt": "2026-12-20T16:08:38Z",
+      "doneBy": "claude-code"
+    },
+    {
+      "id": "13",
+      "title": "UX-1: prometheus-ui-review on the final diff",
+      "done": true,
+      "doneAt": "2026-12-20T16:08:43Z",
+      "doneBy": "claude-code"
+    },
+    {
+      "id": "14",
+      "title": "REFL-1: correct the predecessor reflection.md and decision-log.md",
+      "done": true,
+      "doneAt": "2026-12-20T13:20:33Z",
+      "doneBy": "claude-code"
+    },
+    {
+      "id": "15",
+      "title": "Owner decision: signed contract amendment for the post-contract scope (link preview, longer IPNS wait, dialog fixes)",
+      "done": true,
+      "doneAt": "2026-12-21T16:47:59Z",
+      "doneBy": "claude-code"
+    },
+    {
+      "id": "16",
+      "title": "Record every scenario verdict in the KBD runtime and write boundary-results.json",
+      "done": true,
+      "doneAt": "2026-12-21T16:51:54Z",
+      "doneBy": "claude-code"
+    }
+  ]
+}

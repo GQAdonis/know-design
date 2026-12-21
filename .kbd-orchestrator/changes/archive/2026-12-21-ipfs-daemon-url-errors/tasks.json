@@ -1,0 +1,34 @@
+{
+  "changeId": "ipfs-daemon-url-errors",
+  "schemaVersion": "1",
+  "tasks": [
+    {
+      "id": "1",
+      "title": "RPC URL derivation: bare-host default, /api/v0 appended when the URL has no path",
+      "done": true,
+      "doneAt": "2026-12-20T11:37:50Z",
+      "doneBy": "claude-code"
+    },
+    {
+      "id": "2",
+      "title": "Request timeouts: 30 s to first byte, 10 min overall",
+      "done": true,
+      "doneAt": "2026-12-20T11:37:56Z",
+      "doneBy": "claude-code"
+    },
+    {
+      "id": "3",
+      "title": "IPFS_UNREACHABLE and IPFS_PIN_FAILED codes registered in packages/contracts/src/errors.ts",
+      "done": true,
+      "doneAt": "2026-12-20T11:38:01Z",
+      "doneBy": "claude-code"
+    },
+    {
+      "id": "4",
+      "title": "od CLI parity: RPC URL set and read, error codes, IPNS warning",
+      "done": true,
+      "doneAt": "2026-12-20T11:38:07Z",
+      "doneBy": "claude-code"
+    }
+  ]
+}

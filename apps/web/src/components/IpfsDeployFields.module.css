@@ -22,18 +22,94 @@
   min-width: 0;
 }
 
+.labelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
 .label {
   font-size: 12px;
   font-weight: 500;
   color: var(--text-muted, var(--text));
 }
 
-.checkbox {
-  display: flex;
+/* "Reset to default" sits on the label line so it never pushes the input. */
+.inlineAction {
+  flex: none;
+}
+
+.fields .checkbox {
+  /* Out-specifies the deploy modal's global `.modal label` (column layout)
+     and `.deploy-form input` (full-width 44px text-field box) rules, which
+     otherwise stretch the checkbox and hide it while unchecked. */
+  display: inline-flex;
+  flex-direction: row;
   align-items: center;
+  justify-self: start;
   gap: 8px;
   font-size: 13px;
   color: var(--text);
+  cursor: pointer;
+}
+
+.fields .checkbox input[type='checkbox'] {
+  appearance: none;
+  flex: 0 0 auto;
+  inline-size: 16px;
+  block-size: 16px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--text-muted, var(--text));
+  border-radius: 4px;
+  background: var(--bg-panel, transparent);
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+  transition: background-color 140ms cubic-bezier(0.23, 1, 0.32, 1), border-color 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.fields .checkbox input[type='checkbox']::after {
+  content: '';
+  inline-size: 9px;
+  block-size: 5px;
+  /* Physical on purpose: a check mark does not mirror in right-to-left locales. */
+  border-left: 2px solid var(--bg-panel, #fff);
+  border-bottom: 2px solid var(--bg-panel, #fff);
+  transform: translateY(-1px) rotate(-45deg) scale(0.9);
+  opacity: 0;
+  transition: opacity 140ms cubic-bezier(0.23, 1, 0.32, 1), transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.fields .checkbox input[type='checkbox']:checked {
+  border-color: var(--accent, var(--text));
+  background: var(--accent, var(--text));
+}
+
+.fields .checkbox input[type='checkbox']:checked::after {
+  opacity: 1;
+  transform: translateY(-1px) rotate(-45deg) scale(1);
+  transition-duration: 200ms;
+}
+
+.fields .checkbox input[type='checkbox']:focus-visible {
+  outline: 2px solid var(--accent, var(--text));
+  outline-offset: 2px;
+}
+
+.fields .checkbox input[type='checkbox']:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fields .checkbox input[type='checkbox'],
+  .fields .checkbox input[type='checkbox']::after {
+    transition: none;
+  }
 }
 
 .hint {
@@ -55,20 +131,104 @@
   color: var(--text-muted, var(--text));
 }
 
+/* ---- Result (BR-4) ------------------------------------------------------ */
+
+.result {
+  display: grid;
+  gap: 8px;
+  margin-block-start: 4px;
+  animation: ipfs-result-enter 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.resultTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-strong, var(--text));
+}
+
+.resultTitle:focus-visible {
+  outline: 2px solid var(--accent, currentColor);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 .details {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 4px 10px;
-  margin: 8px 0 0;
+  gap: 6px;
+  margin: 0;
   font-size: 12px;
 }
 
-.details dt {
+.valueRow {
+  display: grid;
+  grid-template-columns: minmax(72px, max-content) minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.valueRow dt {
   color: var(--text-muted, var(--text));
 }
 
-.details dd {
+.valueRow dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   min-width: 0;
+}
+
+/* Values are LTR identifiers even in ar/fa; isolate them so RTL text around
+   them keeps its own direction. */
+.value {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+  text-align: start;
+}
+
+.copyButton {
+  flex: none;
+}
+
+.warning {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: 8px;
+  padding-inline: 10px;
+  border: 1px solid var(--amber);
+  border-inline-start-width: 3px;
+  border-radius: 6px;
+  background: var(--amber-bg);
+  /* Amber carries the signal on the border; text stays on the strong text
+     token so it keeps AA contrast on the tinted fill in light and dark. */
+  color: var(--text-strong, var(--text));
+  font-size: 12px;
+}
+
+.warning p {
+  margin: 0;
+  min-width: 0;
+}
+
+@keyframes ipfs-result-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result {
+    animation: none;
+  }
 }

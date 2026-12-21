@@ -1,0 +1,137 @@
+{
+  "schema": "kbd.goal-decision/v1",
+  "goal": "finish-htmx-ipfs-deploy",
+  "stage": "spec",
+  "phase": "htmx-prototypes-and-ipfs-deploy",
+  "projectId": "a8c368f8-482a-4e04-80fc-3bca9a14e864",
+  "runId": "deploy-web-to-knowme-k8s-20260914T102437Z",
+  "revision": 479,
+  "contractDigest": "a9b38a10eefa752fb33d8e96c05bbfbf83c3fee758d307d4832791d40f9a6b32",
+  "readiness": {
+    "mode": "legacy",
+    "phaseId": "htmx-prototypes-and-ipfs-deploy",
+    "revision": 479
+  },
+  "scenarios": [
+    {
+      "id": "AXUM-1",
+      "verdict": "NOT_EXERCISED",
+      "reason": "stale-source(.kbd-orchestrator/phases/htmx-prototypes-and-ipfs-deploy/review/boundary-2026-11-14/README.md)",
+      "evidence": [
+        ".kbd-orchestrator/phases/htmx-prototypes-and-ipfs-deploy/boundary-results.json",
+        "review/boundary-2026-11-14/README.md"
+      ]
+    },
+    {
+      "id": "CONV-1",
+      "verdict": "NOT_EXERCISED",
+      "reason": "stale-source(.kbd-orchestrator/phases/htmx-prototypes-and-ipfs-deploy/review/boundary-2026-11-14/README.md)",
+      "evidence": [
+        ".kbd-orchestrator/phases/htmx-prototypes-and-ipfs-deploy/boundary-results.json",
+        "docs/knowdesign/htmx-conversion.md; prometheus-skills-mini#86; hybrid-mobile-architecture-skill#28"
+      ]
+    },
+    {
+      "id": "IPFS-1",
+      "verdict": "NOT_EXERCISED",
+      "reason": "stale-source(.kbd-orchestrator/phases/htmx-prototypes-and-ipfs-deploy/review/boundary-2026-11-14/README.md)",
+      "evidence": [
+        ".kbd-orchestrator/phases/htmx-prototypes-and-ipfs-deploy/boundary-results.json",
+        "review/boundary-2026-11-14/README.md; review/boundary-2026-11-14/daemon-tests.log; deploy.json"
+      ]
+    },
+    {
+      "id": "IPFS-2",
+      "verdict": "NOT_EXERCISED",
+      "reason": "stale-source(.kbd-orchestrator/phases/htmx-prototypes-and-ipfs-deploy/review/boundary-2026-11-14/README.md)",
+      "evidence": [
+        ".kbd-orchestrator/phases/htmx-prototypes-and-ipfs-deploy/boundary-results.json",
+        "review/boundary-2026-11-14/daemon-tests.log"
+      ]
+    },
+    {
+      "id": "IPFS-3",
+      "verdict": "NOT_EXERCISED",
+      "reason": "stale-source(.kbd-orchestrator/phases/htmx-prototypes-and-ipfs-deploy/review/boundary-2026-11-14/README.md)",
+      "evidence": [
+        ".kbd-orchestrator/phases/htmx-prototypes-and-ipfs-deploy/boundary-results.json",
+        "review/boundary-2026-11-14/packaged-deploy.json; packaged-gateway-status.txt"
+      ]
+    },
+    {
+      "id": "IPFS-4",
+      "verdict": "NOT_EXERCISED",
+      "reason": "stale-source(.kbd-orchestrator/phases/htmx-prototypes-and-ipfs-deploy/review/boundary-2026-11-14/README.md)",
+      "evidence": [
+        ".kbd-orchestrator/phases/htmx-prototypes-and-ipfs-deploy/boundary-results.json",
+        "review/boundary-2026-11-14/deploy.json; gateway-status.txt"
+      ]
+    },
+    {
+      "id": "MAN-1",
+      "verdict": "NOT_EXERCISED",
+      "reason": "stale-source(.kbd-orchestrator/phases/htmx-prototypes-and-ipfs-deploy/review/boundary-2026-11-14/README.md)",
+      "evidence": [
+        ".kbd-orchestrator/phases/htmx-prototypes-and-ipfs-deploy/boundary-results.json",
+        "review/boundary-2026-11-14/validate-manifest.log; daemon-tests.log"
+      ]
+    },
+    {
+      "id": "MOCK-1",
+      "verdict": "NOT_EXERCISED",
+      "reason": "stale-source(.kbd-orchestrator/phases/htmx-prototypes-and-ipfs-deploy/review/boundary-2026-11-14/README.md)",
+      "evidence": [
+        ".kbd-orchestrator/phases/htmx-prototypes-and-ipfs-deploy/boundary-results.json",
+        "review/boundary-2026-11-14/README.md; review/boundary-2026-11-14/mock1/*.png|jpg; apps/web/tests/design-templates/od-mock.test.ts"
+      ]
+    },
+    {
+      "id": "MOCK-2",
+      "verdict": "NOT_EXERCISED",
+      "reason": "stale-source(.kbd-orchestrator/phases/htmx-prototypes-and-ipfs-deploy/review/boundary-2026-11-14/README.md)",
+      "evidence": [
+        ".kbd-orchestrator/phases/htmx-prototypes-and-ipfs-deploy/boundary-results.json",
+        "review/boundary-2026-11-14/README.md"
+      ]
+    },
+    {
+      "id": "TPL-1",
+      "verdict": "NOT_EXERCISED",
+      "reason": "stale-source(.kbd-orchestrator/phases/htmx-prototypes-and-ipfs-deploy/review/boundary-2026-11-14/README.md)",
+      "evidence": [
+        ".kbd-orchestrator/phases/htmx-prototypes-and-ipfs-deploy/boundary-results.json",
+        "review/boundary-2026-11-14/README.md; review/boundary-2026-11-14/tpl1/file-listing.txt; review/boundary-2026-11-14/tpl1/validate-manifest.log; review/boundary-2026-11-14/tpl1/vendor-diff.txt; review/boundary-2026-11-14/tpl1/deploy.json; review/boundary-2026-11-14/tpl1/gateway-status.txt"
+      ]
+    }
+  ],
+  "firstRunFailures": [],
+  "firstRunFailureCount": 0,
+  "firstRunFailureCeiling": null,
+  "tracking": {
+    "turns": [
+      {
+        "id": "spec-review-1",
+        "survivors": [],
+        "gaps": [
+          "cli-hosted-surface-parity",
+          "d008-reuse-of-planned-mechanism",
+          "default-rpc-url-and-import-env-claims",
+          "ipns-failed-contract-conflict",
+          "ipns-gateway-propagation-flake",
+          "password-mask-claim-inaccurate",
+          "progress-steps-need-a-mechanism",
+          "same-ipns-across-surfaces-unspecified",
+          "test-locations-unnamed",
+          "ui-ux-review-vague"
+        ],
+        "review": "fail"
+      }
+    ],
+    "deadlines": {}
+  },
+  "result": "CONTINUE",
+  "nextAction": "Address the outstanding specification gaps and submit the next revision.",
+  "fingerprint": "ac19acda00745d81c1bddb3a3dc38386b9287ac2c8970c200401bf4cfe6a81bc",
+  "recordedAt": "2026-12-18T10:50:22.013Z",
+  "record": ".kbd-orchestrator/phases/htmx-prototypes-and-ipfs-deploy/evidence/goal-sessions/c6b92a3d811e1c432a8f4ba6d6e823d4b66de8d510da34815e174d37a4e47c0e/000000001.json"
+}

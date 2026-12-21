@@ -299,6 +299,7 @@ import { recoverAuthorizedTeamProjectPromotions } from './collab/team-mirror-pro
 import {
   amrAccountFailureDetails,
   classifyAmrAccountFailureSignal,
+  velaKeyBalanceError,
 } from './integrations/vela-errors.js';
 import { AMR_DEFAULT_MODEL_CATALOG_WAIT_MS, amrModelLoadingCache, amrRunModels } from './runtimes/amr-model-cache.js';
 import {
@@ -515,7 +516,7 @@ import {
   cursorAuthGuidance,
   normalizeDeepSeekHarnessFailure,
 } from './runtimes/auth.js';
-import { readOpenCodeServiceFailure } from './runtimes/opencode-log.js';
+import { readOpenCodePaymentFailure, readOpenCodeServiceFailure } from './runtimes/opencode-log.js';
 import { applyOpenCodeEventPlugin } from './runtimes/opencode-event-plugin.js';
 import {
   resolveOpenCodeCliGeneration,
@@ -1203,6 +1204,8 @@ import {
   writeDeployConfig,
 } from './deploy.js';
 import { deployToIpfs, importIpfsEnv, IPFS_KUBO_PROVIDER_ID } from './deploy/ipfs.js';
+import { createDeploySurfaceGateFromEnv } from './deploy/surface-gate.js';
+import { createIpfsOgImageRenderer } from './deploy/ipfs-opengraph.js';
 import {
   checkCloudflarePagesDeploymentLinks,
   cloudflarePagesDeploymentMetadata,
@@ -3270,6 +3273,13 @@ export async function startServer({
       `Set OD_DISABLE_API_AUTH=1 only when a trusted reverse proxy already authenticates every request.`,
     );
   }
+
+  // D-008 (KnowDesign): the deployment surface is resolved once here. An
+  // unknown OD_DEPLOYMENT_SURFACE throws, so the daemon refuses to start
+  // instead of guessing (fail closed). On `web`, IPFS deploy and its settings
+  // need a gate-verified member (OD_GATE_SHARED_SECRET); see
+  // apps/daemon/src/deploy/surface-gate.ts.
+  const ipfsDeployGate = createDeploySurfaceGateFromEnv(process.env);
 
   // Agent CLIs a previous daemon spawned and never saw finish (it died without
   // running any shutdown path) keep running until this point. Verify them by
@@ -9175,6 +9185,9 @@ export async function startServer({
     IPFS_KUBO_PROVIDER_ID,
     deployToIpfs,
     importIpfsEnv,
+    ipfsDeployGate,
+    // OpenGraph preview capture needs the desktop renderer; hosted web has none.
+    renderIpfsOgImage: desktopArtifactExporter ? createIpfsOgImageRenderer(desktopArtifactExporter) : null,
   };
   const mediaDeps = {
     MEDIA_PROVIDERS,
@@ -14905,11 +14918,11 @@ export async function startServer({
       // generic stall message. Bound to this run via `since` so a stale or
       // concurrent session's error can't be misattributed. See issue #982.
       let stallPayload = null;
-      if (agentId === 'opencode') {
+      if (agentId === 'opencode' || agentId === 'byok-opencode') {
         const logFailure = readOpenCodeServiceFailure(spawnedAgentEnv, {
           since: run.createdAt,
         });
-        if (logFailure) {
+        if (logFailure && (agentId === 'opencode' || logFailure.code === 'PROVIDER_PAYMENT_REQUIRED')) {
           stallPayload = createSseErrorPayload(
             logFailure.code,
             logFailure.message,
@@ -16247,6 +16260,22 @@ export async function startServer({
         agentStreamErrorObservedBeforeCancellation = true;
         run.runtimeFailureObservedBeforeCancellation = true;
         clearInactivityWatchdog();
+        if (def.id === 'byok-opencode' && byokProvider?.baseUrl && typeof ev.raw === 'string') {
+          const wallet = velaKeyBalanceError(byokProvider.baseUrl, ev.raw);
+          if (wallet) {
+            send('error', createSseErrorPayload('AMR_INSUFFICIENT_BALANCE', wallet.message, {
+              details: wallet.details, retryable: false,
+            }));
+            return;
+          }
+          const providerPaymentFailure = readOpenCodePaymentFailure(ev.raw);
+          if (providerPaymentFailure) {
+            send('error', createSseErrorPayload('PROVIDER_PAYMENT_REQUIRED', providerPaymentFailure, {
+              retryable: false,
+            }));
+            return;
+          }
+        }
         const authFailure = classifyAgentAuthFailure(agentId, failureText);
         if (authFailure?.status === 'missing') {
           send('error', createSseErrorPayload(
@@ -17410,10 +17439,10 @@ export async function startServer({
           // so recover it before falling back to the generic rewrite.
           // See issue #982.
           const openCodeFailure =
-            def.id === 'opencode'
+            def.id === 'opencode' || def.id === 'byok-opencode'
               ? readOpenCodeServiceFailure(spawnedAgentEnv, { since: run.createdAt })
               : null;
-          if (openCodeFailure) {
+          if (openCodeFailure && (def.id === 'opencode' || openCodeFailure.code === 'PROVIDER_PAYMENT_REQUIRED')) {
             send('error', createSseErrorPayload(
               openCodeFailure.code,
               openCodeFailure.message,

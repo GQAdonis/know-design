@@ -1,0 +1,27 @@
+{
+  "changeId": "d008-surface-gate",
+  "schemaVersion": "1",
+  "tasks": [
+    {
+      "id": "1",
+      "title": "Contracts: DeploymentSurface, Principal and resolveCapabilities for deploy.ipfs",
+      "done": true,
+      "doneAt": "2026-12-20T11:38:30Z",
+      "doneBy": "claude-code"
+    },
+    {
+      "id": "2",
+      "title": "Daemon resolves OD_DEPLOYMENT_SURFACE once and refuses to start on an unknown value",
+      "done": true,
+      "doneAt": "2026-12-20T11:38:36Z",
+      "doneBy": "claude-code"
+    },
+    {
+      "id": "3",
+      "title": "Gate check with OD_GATE_SHARED_SECRET and X-Flint-User-Id on IPFS deploy, config writes and import-env",
+      "done": true,
+      "doneAt": "2026-12-20T11:38:41Z",
+      "doneBy": "claude-code"
+    }
+  ]
+}

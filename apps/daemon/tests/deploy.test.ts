@@ -380,6 +380,31 @@ describe('deploy file set', () => {
     });
   });
 
+  it('deploys a prototype whose mock templates hold unrendered {{placeholder}} asset references', async () => {
+    const { projectsRoot, projectId, dir } = await setupProject();
+    await mkdir(path.join(dir, 'assets'), { recursive: true });
+    await writeFile(path.join(dir, 'assets/logo.png'), 'png');
+    await writeFile(
+      path.join(dir, 'index.html'),
+      '<img src="assets/logo.png">'
+        + '<template data-od-route="GET /api/books"><img src="{{item.cover}}"><a href="covers/{{item.id}}.jpg">x</a></template>',
+    );
+
+    const files = await buildDeployFileSet(projectsRoot, projectId, 'index.html');
+
+    expect(files.map((f) => f.file).sort()).toEqual(['assets/logo.png', 'index.html']);
+    expect(files.find((f) => f.file === 'index.html')?.data.toString('utf8')).toContain('src="{{item.cover}}"');
+  });
+
+  it('still rejects a missing file next to a placeholder reference', async () => {
+    const { projectsRoot, projectId, dir } = await setupProject();
+    await writeFile(path.join(dir, 'index.html'), '<img src="{{item.cover}}"><img src="missing.png">');
+
+    await expect(buildDeployFileSet(projectsRoot, projectId, 'index.html')).rejects.toMatchObject({
+      details: { missing: ['missing.png'] },
+    });
+  });
+
   it('does not treat navigation hrefs as deploy dependencies', async () => {
     const { projectsRoot, projectId, dir } = await setupProject();
     await writeFile(

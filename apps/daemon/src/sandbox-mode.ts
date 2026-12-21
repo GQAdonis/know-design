@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import { userStateDirName } from './brand.js';
 import { resolveProjectRelativePath } from './home-expansion.js';
+import { ensureMacOsIsolatedKeychain } from './runtimes/macos-isolated-keychain.js';
 
 export const SANDBOX_MODE_ENV = 'OD_SANDBOX_MODE';
 export const SANDBOX_IMPORT_ALLOWED_ROOTS_ENV = 'OD_SANDBOX_IMPORT_ALLOWED_ROOTS';
@@ -159,6 +160,7 @@ export function ensureSandboxRuntimeDirs(config: SandboxRuntimeConfig): void {
   for (const dir of new Set(Object.values(config.roots))) {
     fs.mkdirSync(dir, { recursive: true });
   }
+  ensureMacOsIsolatedKeychain(config.roots.agentHomeDir);
 }
 
 export function applySandboxRuntimeEnv(
