@@ -1204,6 +1204,8 @@ import {
   writeDeployConfig,
 } from './deploy.js';
 import { deployToIpfs, importIpfsEnv, IPFS_KUBO_PROVIDER_ID } from './deploy/ipfs.js';
+import { createDeploySurfaceGateFromEnv } from './deploy/surface-gate.js';
+import { createIpfsOgImageRenderer } from './deploy/ipfs-opengraph.js';
 import {
   checkCloudflarePagesDeploymentLinks,
   cloudflarePagesDeploymentMetadata,
@@ -3271,6 +3273,13 @@ export async function startServer({
       `Set OD_DISABLE_API_AUTH=1 only when a trusted reverse proxy already authenticates every request.`,
     );
   }
+
+  // D-008 (KnowDesign): the deployment surface is resolved once here. An
+  // unknown OD_DEPLOYMENT_SURFACE throws, so the daemon refuses to start
+  // instead of guessing (fail closed). On `web`, IPFS deploy and its settings
+  // need a gate-verified member (OD_GATE_SHARED_SECRET); see
+  // apps/daemon/src/deploy/surface-gate.ts.
+  const ipfsDeployGate = createDeploySurfaceGateFromEnv(process.env);
 
   // Agent CLIs a previous daemon spawned and never saw finish (it died without
   // running any shutdown path) keep running until this point. Verify them by
@@ -9176,6 +9185,9 @@ export async function startServer({
     IPFS_KUBO_PROVIDER_ID,
     deployToIpfs,
     importIpfsEnv,
+    ipfsDeployGate,
+    // OpenGraph preview capture needs the desktop renderer; hosted web has none.
+    renderIpfsOgImage: desktopArtifactExporter ? createIpfsOgImageRenderer(desktopArtifactExporter) : null,
   };
   const mediaDeps = {
     MEDIA_PROVIDERS,

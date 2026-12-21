@@ -1,0 +1,65 @@
+/* KnowDesign: top-level "Deploy to IPFS" row in the Share panel (BR-1).
+   Reads the share-panel tokens (../../styles/share-tokens.css) so it sits in
+   the panel's existing secondary-control language. `button.action` outranks
+   the shared Button base by specificity, as ShareButton.module.css does. */
+
+.row {
+  display: flex;
+  padding-block: 0 8px;
+}
+
+button.action {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  height: var(--share-control-h);
+  padding-block: 0;
+  padding-inline: 10px;
+  border: 1px solid var(--share-published-border);
+  border-radius: var(--share-radius);
+  background: var(--share-white);
+  color: var(--share-text-strong);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+button.action:hover:not(:disabled) {
+  background: var(--share-menu-row-hover-bg);
+  color: var(--share-menu-row-hover-color);
+  transition-duration: 200ms;
+}
+
+button.action:focus-visible {
+  outline: 2px solid var(--share-focus);
+  outline-offset: 2px;
+}
+
+button.action:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.icon {
+  flex-shrink: 0;
+  color: var(--share-text-dim);
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.action {
+    transition: none;
+  }
+}

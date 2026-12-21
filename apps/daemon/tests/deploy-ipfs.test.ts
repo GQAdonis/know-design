@@ -4,16 +4,24 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { DeployError } from '../src/deploy.js';
 import {
+  DEFAULT_IPFS_RPC_URL,
+  IPFS_ADD_TOTAL_TIMEOUT_MS,
   IPFS_KUBO_PROVIDER_ID,
+  IPFS_RPC_RESPONSE_TIMEOUT_MS,
   SAVED_IPFS_PASSWORD_MASK,
+  deployToIpfs,
   ipfsConfigPath,
   ipnsKeyNameForProject,
+  readIpfsConfig,
+  type IpfsDeployConfig,
 } from '../src/deploy/ipfs.js';
 import { ensureProject } from '../src/projects.js';
 import { startServer } from '../src/server.js';
 
-// Scenarios IPFS-1 and IPFS-2 (phase htmx-prototypes-and-ipfs-deploy).
+// Scenarios IPFS-1 and IPFS-2 (phase htmx-prototypes-and-ipfs-deploy), and
+// URL-1, ERR-2, ERR-3 and SEC-1 (phase ipfs-deploy-ui-and-d008-gate).
 
 const USER = 'kd-test-user';
 const PASSWORD = 'SENTINEL-ipfs-password-7f3a';
@@ -23,9 +31,22 @@ const IPNS_ID = 'k51qzi5uqu5dtestipnskeyid';
 interface RecordedPart { filename: string; type: string; body: string }
 interface RecordedRequest { method: string; path: string; query: URLSearchParams; authorization: string; parts: RecordedPart[] }
 
+/** Failure modes a test can switch on after the fake starts. */
+interface FakeKuboBehavior {
+  /** HTTP status for `add`; non-2xx answers with `addBody`. */
+  addStatus?: number;
+  addBody?: string;
+  /** Answer `add` with 200 but without the `site` root entry. */
+  omitRoot?: boolean;
+  /** HTTP status for `name/publish`; non-2xx answers with `publishBody`. */
+  publishStatus?: number;
+  publishBody?: string;
+}
+
 /** Minimal Kubo RPC + path gateway double that records what it receives. */
 function startFakeKubo() {
   const requests: RecordedRequest[] = [];
+  const behavior: FakeKuboBehavior = {};
   const keys = new Map<string, string>();
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://fake');
@@ -54,9 +75,19 @@ function startFakeKubo() {
       res.end('unauthorized');
       return;
     }
-    res.writeHead(200, { 'content-type': 'application/json' });
+    res.statusCode = 200;
+    res.setHeader('content-type', 'application/json');
     switch (url.pathname) {
       case '/api/v0/add':
+        if (behavior.addStatus && behavior.addStatus >= 300) {
+          res.statusCode = behavior.addStatus;
+          res.end(behavior.addBody ?? 'add failed');
+          return;
+        }
+        if (behavior.omitRoot) {
+          res.end(`${JSON.stringify({ Name: 'site/index.html', Hash: 'bafkonlyfile', Size: '1' })}\n`);
+          return;
+        }
         res.end(parts
           .map((part) => JSON.stringify({ Name: part.filename, Hash: part.filename === 'site' ? ROOT_CID : `bafkfile${part.filename.length}`, Size: '1' }))
           .join('\n') + '\n');
@@ -71,18 +102,24 @@ function startFakeKubo() {
         return;
       }
       case '/api/v0/name/publish':
+        if (behavior.publishStatus && behavior.publishStatus >= 300) {
+          res.statusCode = behavior.publishStatus;
+          res.end(behavior.publishBody ?? 'publish failed');
+          return;
+        }
         res.end(JSON.stringify({ Name: IPNS_ID, Value: url.searchParams.get('arg') }));
         return;
       default:
         res.end('{}');
     }
   });
-  return new Promise<{ url: string; requests: RecordedRequest[]; close: () => Promise<void> }>((resolve) => {
+  return new Promise<{ url: string; requests: RecordedRequest[]; behavior: FakeKuboBehavior; close: () => Promise<void> }>((resolve) => {
     server.listen(0, '127.0.0.1', () => {
       const address = server.address() as { port: number };
       resolve({
         url: `http://127.0.0.1:${address.port}`,
         requests,
+        behavior,
         close: () => new Promise((done) => server.close(() => done())),
       });
     });
@@ -126,13 +163,13 @@ describe('ipfs-kubo deploy provider', () => {
     await rm(stateRoot, { recursive: true, force: true });
   });
 
-  async function saveConfig(password = PASSWORD) {
+  async function saveConfig(password = PASSWORD, rpcUrl = `${kubo.url}/api/v0`) {
     const resp = await fetch(`${baseUrl}/api/deploy/config`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         providerId: IPFS_KUBO_PROVIDER_ID,
-        rpcUrl: `${kubo.url}/api/v0`,
+        rpcUrl,
         username: USER,
         password,
         gatewayUrl: kubo.url,
@@ -297,5 +334,288 @@ describe('ipfs-kubo deploy provider', () => {
     expect((await deploy(projectId)).status).toBe(200);
     const uploads = kubo.requests.flatMap((r) => r.parts.map((p) => p.body)).join('\n');
     expect(uploads.includes(PASSWORD)).toBe(true);
+  });
+
+  // ---- URL-1: configurable RPC URL with a bare-host default -----------------
+
+  it('defaults a fresh config to the bare operator host (URL-1)', async () => {
+    expect(DEFAULT_IPFS_RPC_URL).toBe('https://rpc.prometheusags.ai');
+    expect((await readIpfsConfig()).rpcUrl).toBe('https://rpc.prometheusags.ai');
+    const read = await fetch(`${baseUrl}/api/deploy/config?providerId=${IPFS_KUBO_PROVIDER_ID}`);
+    expect(JSON.parse(await read.text())).toMatchObject({ rpcUrl: 'https://rpc.prometheusags.ai', passwordMask: '' });
+  });
+
+  it.each([
+    ['a bare host', ''],
+    ['a bare host with a trailing slash', '/'],
+  ])('derives /api/v0 for %s (URL-1)', async (_label, suffix) => {
+    const saved = await saveConfig(PASSWORD, `${kubo.url}${suffix}`);
+    expect(saved.status).toBe(200);
+    const projectId = await createProject();
+    const result = await deploy(projectId);
+    expect(result.status).toBe(200);
+    expect(kubo.requests.map((r) => r.path)).toContain('/api/v0/add');
+  });
+
+  it('keeps a legacy saved .../api/v0 URL working unchanged (URL-1)', async () => {
+    const saved = await saveConfig(PASSWORD, `${kubo.url}/api/v0`);
+    expect(JSON.parse(saved.text).rpcUrl).toBe(`${kubo.url}/api/v0`);
+    const projectId = await createProject();
+    expect((await deploy(projectId)).status).toBe(200);
+    expect(kubo.requests.map((r) => r.path)).toContain('/api/v0/add');
+    expect(kubo.requests.some((r) => r.path.startsWith('/api/v0/api/v0'))).toBe(false);
+  });
+
+  it('rejects an RPC URL that embeds credentials, without echoing them (URL-1 negative)', async () => {
+    const resp = await fetch(`${baseUrl}/api/deploy/config`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ providerId: IPFS_KUBO_PROVIDER_ID, rpcUrl: `https://${USER}:${PASSWORD}@rpc.example.com` }),
+    });
+    const text = await resp.text();
+    expect(resp.status).toBe(400);
+    expect(JSON.parse(text)).toMatchObject({ error: { code: 'IPFS_RPC_URL_INVALID' } });
+    expect(text).not.toContain(PASSWORD);
+  });
+
+  // ---- ERR-3: pin failure is an error, IPNS failure is not ------------------
+
+  it('maps a non-2xx add to IPFS_PIN_FAILED (502) and records no deployment (ERR-3)', async () => {
+    await saveConfig();
+    kubo.behavior.addStatus = 500;
+    kubo.behavior.addBody = 'pin: datastore full';
+    const projectId = await createProject();
+    const result = await deploy(projectId, { ipns: true });
+    expect(result.status).toBe(502);
+    const body = JSON.parse(result.text);
+    expect(body).toMatchObject({ error: { code: 'IPFS_PIN_FAILED' } });
+    expect(body.error.message).toContain('datastore full');
+    expect(kubo.requests.some((r) => r.path.startsWith('/api/v0/key/') || r.path === '/api/v0/name/publish')).toBe(false);
+    const listed = await fetch(`${baseUrl}/api/projects/${projectId}/deployments`);
+    expect(JSON.parse(await listed.text()).deployments).toEqual([]);
+  });
+
+  it('maps an add response without a root CID to IPFS_PIN_FAILED (ERR-3)', async () => {
+    await saveConfig();
+    kubo.behavior.omitRoot = true;
+    const projectId = await createProject();
+    const result = await deploy(projectId);
+    expect(result.status).toBe(502);
+    expect(JSON.parse(result.text)).toMatchObject({ error: { code: 'IPFS_PIN_FAILED' } });
+    const listed = await fetch(`${baseUrl}/api/projects/${projectId}/deployments`);
+    expect(JSON.parse(await listed.text()).deployments).toEqual([]);
+  });
+
+  it('keeps a failed name/publish a success with ipnsError (ERR-3)', async () => {
+    await saveConfig();
+    kubo.behavior.publishStatus = 500;
+    kubo.behavior.publishBody = 'routing: not ready';
+    const projectId = await createProject();
+    const result = await deploy(projectId, { ipns: true });
+    expect(result.status).toBe(200);
+    const body = JSON.parse(result.text);
+    expect(body.ipfs).toMatchObject({ cid: ROOT_CID, gatewayUrl: `${kubo.url}/ipfs/${ROOT_CID}/` });
+    expect(body.ipfs.ipnsError).toEqual(expect.stringContaining('routing: not ready'));
+    expect(body.ipfs.ipnsUrl).toBeUndefined();
+    expect(body.statusMessage).toContain('IPNS publish failed');
+    const listed = JSON.parse(await (await fetch(`${baseUrl}/api/projects/${projectId}/deployments`)).text());
+    expect(listed.deployments).toHaveLength(1);
+  });
+
+  // ---- ERR-2 via the route: unreachable node ---------------------------------
+
+  it('maps an unreachable node to IPFS_UNREACHABLE (502) naming the host (ERR-2)', async () => {
+    const closedPort = await unusedLoopbackPort();
+    await saveConfig(PASSWORD, `http://127.0.0.1:${closedPort}`);
+    const projectId = await createProject();
+    const result = await deploy(projectId);
+    expect(result.status).toBe(502);
+    const body = JSON.parse(result.text);
+    expect(body).toMatchObject({ error: { code: 'IPFS_UNREACHABLE' } });
+    expect(body.error.message).toContain(`127.0.0.1:${closedPort}`);
+  });
+
+  // ---- SEC-1: no password in any new error path ------------------------------
+
+  it('keeps the password out of every error body, ipnsError and log (SEC-1)', async () => {
+    const basic = Buffer.from(`${USER}:${PASSWORD}`).toString('base64');
+    const echo = `echo Authorization: Basic ${basic} user=${USER}:${PASSWORD} pw=${PASSWORD}`;
+    const surfaces: Record<string, string> = {};
+    await saveConfig();
+
+    kubo.behavior.addStatus = 500;
+    kubo.behavior.addBody = echo;
+    const pinProject = await createProject();
+    surfaces.pinFailed = (await deploy(pinProject)).text;
+
+    delete kubo.behavior.addStatus;
+    kubo.behavior.publishStatus = 500;
+    kubo.behavior.publishBody = echo;
+    surfaces.ipnsFailed = (await deploy(pinProject, { ipns: true })).text;
+    surfaces.deployments = await (await fetch(`${baseUrl}/api/projects/${pinProject}/deployments`)).text();
+
+    await saveConfig(PASSWORD, `http://127.0.0.1:${await unusedLoopbackPort()}`);
+    surfaces.unreachable = (await deploy(pinProject)).text;
+    surfaces.logs = logged.join('\n');
+
+    expect(JSON.parse(surfaces.pinFailed).error.message).toContain('[redacted]');
+    expect(JSON.parse(surfaces.ipnsFailed).ipfs.ipnsError).toContain('[redacted]');
+    for (const [name, text] of Object.entries(surfaces)) {
+      expect(text.includes(PASSWORD), `${name} must not contain the password`).toBe(false);
+      expect(text.includes(basic), `${name} must not contain the Basic credentials`).toBe(false);
+    }
+  });
+
+  it('negative control: the SEC-1 echo really carries the sentinel before redaction', () => {
+    const basic = Buffer.from(`${USER}:${PASSWORD}`).toString('base64');
+    const echo = `echo Authorization: Basic ${basic} pw=${PASSWORD}`;
+    expect(echo.includes(PASSWORD)).toBe(true);
+    expect(echo.includes(basic)).toBe(true);
+  });
+});
+
+// ---- Direct provider tests: URL derivation and bounded timeouts --------------
+
+/** A loopback port nothing listens on (bound, then released). */
+async function unusedLoopbackPort(): Promise<number> {
+  const probe = http.createServer();
+  await new Promise<void>((resolve) => probe.listen(0, '127.0.0.1', () => resolve()));
+  const { port } = probe.address() as { port: number };
+  await new Promise<void>((resolve) => probe.close(() => resolve()));
+  return port;
+}
+
+/** Accepts connections and reads requests but never answers. */
+async function startSilentServer() {
+  const sockets = new Set<import('node:net').Socket>();
+  const server = http.createServer(() => {
+    // Intentionally never respond.
+  });
+  server.on('connection', (socket) => {
+    sockets.add(socket);
+    socket.on('close', () => sockets.delete(socket));
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+  const { port } = server.address() as { port: number };
+  return {
+    url: `http://127.0.0.1:${port}`,
+    close: () => new Promise<void>((resolve) => {
+      for (const socket of sockets) socket.destroy();
+      server.close(() => resolve());
+    }),
+  };
+}
+
+function directConfig(rpcUrl: string, gatewayUrl: string): IpfsDeployConfig {
+  return { rpcUrl, username: USER, password: PASSWORD, gatewayUrl, ipnsDefault: false };
+}
+
+const SITE_FILES = [{ file: 'index.html', data: '<!doctype html><h1>x</h1>', contentType: 'text/html' }];
+
+describe('ipfs-kubo provider · RPC URL derivation (URL-1)', () => {
+  let gateway: http.Server;
+  let gatewayUrl: string;
+
+  beforeAll(async () => {
+    gateway = http.createServer((_req, res) => {
+      res.writeHead(200, { 'content-type': 'text/html' });
+      res.end('<!doctype html>');
+    });
+    await new Promise<void>((resolve) => gateway.listen(0, '127.0.0.1', () => resolve()));
+    gatewayUrl = `http://127.0.0.1:${(gateway.address() as { port: number }).port}`;
+  });
+
+  afterAll(() => new Promise<void>((resolve) => gateway.close(() => resolve())));
+
+  function capturingFetch(seen: string[]): typeof fetch {
+    return (async (input: string | URL | Request) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      seen.push(url);
+      return new Response(`${JSON.stringify({ Name: 'site', Hash: ROOT_CID })}\n`, { status: 200 });
+    }) as typeof fetch;
+  }
+
+  it.each([
+    [DEFAULT_IPFS_RPC_URL, 'https://rpc.prometheusags.ai/api/v0/add'],
+    ['https://node.example/', 'https://node.example/api/v0/add'],
+    ['https://node.example/custom/api/v0', 'https://node.example/custom/api/v0/add'],
+    ['https://rpc.prometheusags.ai/api/v0', 'https://rpc.prometheusags.ai/api/v0/add'],
+  ])('%s → %s', async (rpcUrl, expectedAdd) => {
+    const seen: string[] = [];
+    const result = await deployToIpfs({
+      config: directConfig(rpcUrl, gatewayUrl),
+      files: SITE_FILES,
+      projectId: 'p-url',
+      ipns: false,
+      fetchImpl: capturingFetch(seen),
+    });
+    expect(result.deploymentId).toBe(ROOT_CID);
+    expect(seen[0]?.split('?')[0]).toBe(expectedAdd);
+  });
+
+  it('rejects plain http for a non-loopback host with IPFS_RPC_URL_INVALID (URL-1 negative)', async () => {
+    const error = await deployToIpfs({
+      config: directConfig('http://rpc.example.com', gatewayUrl),
+      files: SITE_FILES,
+      projectId: 'p-url',
+      fetchImpl: capturingFetch([]),
+    }).catch((err: unknown) => err);
+    expect(error).toBeInstanceOf(DeployError);
+    expect((error as DeployError).code).toBe('IPFS_RPC_URL_INVALID');
+  });
+});
+
+describe('ipfs-kubo provider · bounded timeouts (ERR-2)', () => {
+  it('uses 30 s until response headers and a 10 min cap for add', () => {
+    expect(IPFS_RPC_RESPONSE_TIMEOUT_MS).toBe(30_000);
+    expect(IPFS_ADD_TOTAL_TIMEOUT_MS).toBe(600_000);
+  });
+
+  it('maps a node that never responds to IPFS_UNREACHABLE without credentials', async () => {
+    const silent = await startSilentServer();
+    try {
+      const startedAt = Date.now();
+      const error = await deployToIpfs({
+        config: directConfig(silent.url, silent.url),
+        files: SITE_FILES,
+        projectId: 'p-timeout',
+        ipns: false,
+        timeouts: { responseMs: 150, addTotalMs: 2_000, callTotalMs: 2_000 },
+      }).catch((err: unknown) => err);
+      expect(Date.now() - startedAt).toBeLessThan(5_000);
+      expect(error).toBeInstanceOf(DeployError);
+      const deployError = error as DeployError;
+      expect(deployError.code).toBe('IPFS_UNREACHABLE');
+      expect(deployError.status).toBe(502);
+      expect(deployError.message).toContain(new URL(silent.url).host);
+      expect(deployError.message).not.toContain(PASSWORD);
+      expect(deployError.message).not.toContain(Buffer.from(`${USER}:${PASSWORD}`).toString('base64'));
+    } finally {
+      await silent.close();
+    }
+  });
+
+  it('maps a refused connection to IPFS_UNREACHABLE', async () => {
+    const port = await unusedLoopbackPort();
+    const error = await deployToIpfs({
+      config: directConfig(`http://127.0.0.1:${port}`, `http://127.0.0.1:${port}`),
+      files: SITE_FILES,
+      projectId: 'p-refused',
+      ipns: false,
+    }).catch((err: unknown) => err);
+    expect(error).toBeInstanceOf(DeployError);
+    expect((error as DeployError).code).toBe('IPFS_UNREACHABLE');
+    expect((error as DeployError).message).toContain(`127.0.0.1:${port}`);
+  });
+
+  it('keeps IPFS_AUTH_FAILED at HTTP 400', async () => {
+    const error = await deployToIpfs({
+      config: directConfig('https://node.example', 'https://node.example'),
+      files: SITE_FILES,
+      projectId: 'p-auth',
+      fetchImpl: (async () => new Response('nope', { status: 401 })) as typeof fetch,
+    }).catch((err: unknown) => err);
+    expect((error as DeployError).code).toBe('IPFS_AUTH_FAILED');
+    expect((error as DeployError).status).toBe(400);
   });
 });

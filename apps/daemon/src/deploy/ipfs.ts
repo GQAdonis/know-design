@@ -14,12 +14,18 @@ import fs from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { DEFAULT_IPFS_RPC_URL, ipfsRpcApiBase } from '@open-design/contracts';
 import { userStateDirName } from '../brand.js';
 import { checkDeploymentUrl, DeployError } from '../deploy.js';
+import { prepareOpenGraph } from './ipfs-opengraph.js';
 
 export const IPFS_KUBO_PROVIDER_ID = 'ipfs-kubo';
 export const SAVED_IPFS_PASSWORD_MASK = 'saved-ipfs-password';
-export const DEFAULT_IPFS_RPC_URL = 'https://rpc.prometheusags.ai/api/v0';
+/**
+ * Bare host (BR-2b); the Kubo API base is derived with `ipfsRpcApiBase`, so a
+ * legacy saved `…/api/v0` keeps working unchanged.
+ */
+export { DEFAULT_IPFS_RPC_URL };
 export const DEFAULT_IPFS_GATEWAY_URL = 'https://ipfs.prometheusags.ai';
 export const IPFS_ENV_USER = 'IPFS_RPC_USER';
 export const IPFS_ENV_PASSWORD = 'IPFS_RPC_PASSWORD';
@@ -31,6 +37,33 @@ const SHELL_PROBE_SENTINEL = '__KD_IPFS_ENV__';
 const SHELL_PROBE_SCRIPT =
   `printf '${SHELL_PROBE_SENTINEL}%s\\0%s\\0' "\${${IPFS_ENV_USER}-}" "\${${IPFS_ENV_PASSWORD}-}"`;
 const ERROR_BODY_EXCERPT_CHARS = 300;
+const REDACTED = '[redacted]';
+
+/** Time allowed until the node sends response headers (connect + first byte). */
+export const IPFS_RPC_RESPONSE_TIMEOUT_MS = 30_000;
+/** Overall cap for an `add` call: upload, pin and reading the response. */
+export const IPFS_ADD_TOTAL_TIMEOUT_MS = 10 * 60_000;
+/**
+ * Overall cap for the key/name RPC calls. Kubo answers `name/publish` only
+ * once publishing has finished (often well past 30 s), so these calls wait
+ * this long for their response instead of {@link IPFS_RPC_RESPONSE_TIMEOUT_MS}.
+ */
+export const IPFS_RPC_CALL_TOTAL_TIMEOUT_MS = 2 * 60_000;
+
+export interface IpfsRpcTimeouts {
+  /** Milliseconds until response headers arrive for an upload (`add`). */
+  responseMs: number;
+  /** Overall milliseconds for `add`. */
+  addTotalMs: number;
+  /** Overall milliseconds for every other RPC call. */
+  callTotalMs: number;
+}
+
+export const DEFAULT_IPFS_RPC_TIMEOUTS: Readonly<IpfsRpcTimeouts> = Object.freeze({
+  responseMs: IPFS_RPC_RESPONSE_TIMEOUT_MS,
+  addTotalMs: IPFS_ADD_TOTAL_TIMEOUT_MS,
+  callTotalMs: IPFS_RPC_CALL_TOTAL_TIMEOUT_MS,
+});
 
 export interface IpfsDeployConfig {
   rpcUrl: string;
@@ -61,7 +94,17 @@ export interface IpfsProviderMetadata {
   ipnsName?: string;
   ipnsUrl?: string;
   ipnsError?: string;
+  /** Absolute gateway URL of the uploaded OpenGraph preview image. */
+  ogImageUrl?: string;
+  /** Set when an OpenGraph preview was requested but its image could not be made. */
+  ogImageError?: string;
 }
+
+/**
+ * Renders the deployed root page (`index.html`, with the rest of the site
+ * available for its assets) to a PNG for the OpenGraph preview.
+ */
+export type IpfsOgImageRenderer = (indexHtml: string, files: readonly IpfsDeployFile[]) => Promise<Buffer>;
 
 export interface IpfsEnvCredentials {
   username: string;
@@ -233,13 +276,22 @@ export async function deployToIpfs({
   files,
   projectId,
   ipns,
+  openGraph = false,
+  renderOgImage = null,
   fetchImpl = fetch,
+  timeouts,
 }: {
   config: IpfsDeployConfig;
   files: IpfsDeployFile[];
   projectId: string;
   ipns?: boolean | undefined;
+  /** Capture, upload and link an OpenGraph preview image before uploading the site. */
+  openGraph?: boolean | undefined;
+  /** Null where no renderer exists (hosted web); the page then gets text tags only. */
+  renderOgImage?: IpfsOgImageRenderer | null | undefined;
   fetchImpl?: FetchImpl;
+  /** Overrides for tests; production uses {@link DEFAULT_IPFS_RPC_TIMEOUTS}. */
+  timeouts?: Partial<IpfsRpcTimeouts> | undefined;
 }) {
   if (!isIpfsConfigured(config)) {
     throw new DeployError(
@@ -249,27 +301,65 @@ export async function deployToIpfs({
       'IPFS_CONFIG_REQUIRED',
     );
   }
-  const rpc = createKuboClient(config, fetchImpl);
-  const cid = await rpc.addSite(files);
+  const rpc = createKuboClient(config, fetchImpl, { ...DEFAULT_IPFS_RPC_TIMEOUTS, ...timeouts });
   const gatewayBase = config.gatewayUrl.replace(/\/+$/, '');
+  const publishIpns = typeof ipns === 'boolean' ? ipns : config.ipnsDefault;
+
+  const keyName = publishIpns ? ipnsKeyNameForProject(projectId) : undefined;
+  let ipnsName: string | undefined;
+  let ipnsError: string | undefined;
+  let keyResolved = false;
+  // Resolves the project's IPNS key once. A key failure is reported like a
+  // publish failure: it must not cost the user the pinned site.
+  const resolveKey = async () => {
+    if (!keyName || keyResolved) return;
+    keyResolved = true;
+    try {
+      ipnsName = await rpc.ensureKey(keyName);
+    } catch (err) {
+      ipnsError = err instanceof Error ? err.message : String(err);
+    }
+  };
+  // A link preview carries the page's stable IPNS URL, so only then is the key
+  // needed before the upload. Otherwise the key is touched only after a
+  // successful pin, so a failed upload leaves the node's keys alone (ERR-3).
+  if (openGraph) await resolveKey();
+
+  let siteFiles = files;
+  let ogImageUrl: string | undefined;
+  let ogImageError: string | undefined;
+  if (openGraph) {
+    const prepared = await prepareOpenGraph({
+      files,
+      render: renderOgImage,
+      uploadImage: (image) => rpc.addSite([image]),
+      gatewayBase,
+      pageUrl: ipnsName ? `${gatewayBase}/ipns/${ipnsName}/` : undefined,
+    });
+    siteFiles = prepared.files;
+    ogImageUrl = prepared.imageUrl;
+    ogImageError = prepared.error;
+  }
+
+  const cid = await rpc.addSite(siteFiles);
   const url = `${gatewayBase}/ipfs/${cid}/`;
   const metadata: IpfsProviderMetadata = { cid, gatewayUrl: url };
-
-  const publishIpns = typeof ipns === 'boolean' ? ipns : config.ipnsDefault;
-  if (publishIpns) {
-    const keyName = ipnsKeyNameForProject(projectId);
-    metadata.ipnsKey = keyName;
+  if (keyName) metadata.ipnsKey = keyName;
+  await resolveKey();
+  if (keyName && ipnsName && !ipnsError) {
     try {
-      const ipnsName = await rpc.ensureKey(keyName);
       await rpc.publishName(cid, keyName);
       metadata.ipnsName = ipnsName;
       metadata.ipnsUrl = `${gatewayBase}/ipns/${ipnsName}/`;
     } catch (err) {
       // The site is already pinned and reachable by CID; an IPNS failure must
       // not discard that result.
-      metadata.ipnsError = err instanceof Error ? err.message : String(err);
+      ipnsError = err instanceof Error ? err.message : String(err);
     }
   }
+  if (ipnsError) metadata.ipnsError = ipnsError;
+  if (ogImageUrl) metadata.ogImageUrl = ogImageUrl;
+  if (ogImageError) metadata.ogImageError = ogImageError;
 
   const link = await checkDeploymentUrl(url);
   const pinnedMessage = 'Pinned on your IPFS node.';
@@ -300,57 +390,117 @@ export function publicIpfsDeploymentInfo(providerMetadata: unknown) {
     ...(meta.ipnsKey ? { ipnsKey: meta.ipnsKey } : {}),
     ...(meta.ipnsName ? { ipnsName: meta.ipnsName } : {}),
     ...(meta.ipnsUrl ? { ipnsUrl: meta.ipnsUrl } : {}),
+    ...(typeof meta.ipnsError === 'string' && meta.ipnsError ? { ipnsError: meta.ipnsError } : {}),
+    ...(typeof meta.ogImageUrl === 'string' && meta.ogImageUrl ? { ogImageUrl: meta.ogImageUrl } : {}),
+    ...(typeof meta.ogImageError === 'string' && meta.ogImageError ? { ogImageError: meta.ogImageError } : {}),
   };
 }
 
 // ---- Kubo RPC ---------------------------------------------------------------
 
-function createKuboClient(config: IpfsDeployConfig, fetchImpl: FetchImpl) {
-  const base = normalizeEndpoint(config.rpcUrl, 'RPC URL', 'IPFS_RPC_URL_INVALID');
-  const authorization = `Basic ${Buffer.from(`${config.username}:${config.password}`).toString('base64')}`;
+function createKuboClient(config: IpfsDeployConfig, fetchImpl: FetchImpl, timeouts: IpfsRpcTimeouts) {
+  const base = ipfsRpcApiBase(normalizeEndpoint(config.rpcUrl, 'RPC URL', 'IPFS_RPC_URL_INVALID'));
+  const host = new URL(base).host;
+  const credentials = Buffer.from(`${config.username}:${config.password}`).toString('base64');
+  const authorization = `Basic ${credentials}`;
+  // Anything echoed back (node error bodies, transport messages) passes
+  // through this before it can reach an error message, a log or ipnsError.
+  const redact = secretRedactor([config.password, credentials, `${config.username}:${config.password}`]);
 
-  async function call(pathAndQuery: string, body?: FormData): Promise<string> {
-    let response: Response;
+  async function call(
+    pathAndQuery: string,
+    {
+      body,
+      totalMs,
+      responseMs = totalMs,
+      failureCode,
+    }: {
+      body?: FormData;
+      totalMs: number;
+      /**
+       * How long to wait for response headers. Defaults to the whole call
+       * budget: Kubo sends `name/publish` and `key/*` headers only once the
+       * work is done, so a shorter header window would cut them off.
+       */
+      responseMs?: number;
+      failureCode?: string;
+    },
+  ): Promise<string> {
+    const controller = new AbortController();
+    let timedOut: 'response' | 'total' | null = null;
+    const responseTimer = setTimeout(() => {
+      timedOut = 'response';
+      controller.abort();
+    }, responseMs);
+    const totalTimer = setTimeout(() => {
+      timedOut ??= 'total';
+      controller.abort();
+    }, totalMs);
     try {
-      response = await fetchImpl(`${base}/${pathAndQuery}`, {
-        method: 'POST',
-        headers: { Authorization: authorization },
-        ...(body ? { body } : {}),
-      });
-    } catch (err) {
-      // Transport failures carry no code so the client buckets them by cause.
-      throw new DeployError(`Could not reach the IPFS RPC endpoint: ${errorText(err)}`, 502);
+      let response: Response;
+      try {
+        response = await fetchImpl(`${base}/${pathAndQuery}`, {
+          method: 'POST',
+          headers: { Authorization: authorization },
+          signal: controller.signal,
+          ...(body ? { body } : {}),
+        });
+      } catch (err) {
+        throw unreachableError(host, timedOut, responseMs, totalMs, err);
+      } finally {
+        clearTimeout(responseTimer);
+      }
+      let text: string;
+      try {
+        text = await response.text();
+      } catch (err) {
+        throw unreachableError(host, timedOut, responseMs, totalMs, err);
+      }
+      if (response.status === 401 || response.status === 403) {
+        throw new DeployError('The IPFS RPC endpoint rejected the saved credentials.', 400, undefined, 'IPFS_AUTH_FAILED');
+      }
+      if (!response.ok) {
+        throw new DeployError(
+          `IPFS RPC ${pathAndQuery.split('?')[0]} on ${host} failed with HTTP ${response.status}: ${redact(text).slice(0, ERROR_BODY_EXCERPT_CHARS)}`,
+          502,
+          undefined,
+          failureCode,
+        );
+      }
+      return text;
+    } finally {
+      clearTimeout(responseTimer);
+      clearTimeout(totalTimer);
     }
-    const text = await response.text();
-    if (response.status === 401 || response.status === 403) {
-      throw new DeployError('The IPFS RPC endpoint rejected the saved credentials.', 400, undefined, 'IPFS_AUTH_FAILED');
-    }
-    if (!response.ok) {
-      throw new DeployError(
-        `IPFS RPC ${pathAndQuery.split('?')[0]} failed with HTTP ${response.status}: ${text.slice(0, ERROR_BODY_EXCERPT_CHARS)}`,
-        502,
-      );
-    }
-    return text;
   }
 
   return {
     async addSite(files: IpfsDeployFile[]): Promise<string> {
       const form = buildSiteForm(files);
-      const out = await call('add?pin=true&cid-version=1&raw-leaves=true&quieter=false&progress=false', form);
+      const out = await call('add?pin=true&cid-version=1&raw-leaves=true&quieter=false&progress=false', {
+        body: form,
+        totalMs: timeouts.addTotalMs,
+        responseMs: timeouts.responseMs,
+        failureCode: 'IPFS_PIN_FAILED',
+      });
       const root = parseNdjson(out).find((entry) => entry.Name === SITE_ROOT);
       if (!root || typeof root.Hash !== 'string') {
-        throw new DeployError('The IPFS node did not return a CID for the uploaded site.', 502);
+        throw new DeployError(
+          `The IPFS node at ${host} did not return a CID for the uploaded site.`,
+          502,
+          undefined,
+          'IPFS_PIN_FAILED',
+        );
       }
       return root.Hash;
     },
     async ensureKey(keyName: string): Promise<string> {
-      const listed = parseJsonObject(await call('key/list?ipns-base=base36'));
+      const listed = parseJsonObject(await call('key/list?ipns-base=base36', { totalMs: timeouts.callTotalMs }));
       const keys = Array.isArray(listed.Keys) ? listed.Keys as Array<Record<string, unknown>> : [];
       const existing = keys.find((key) => key.Name === keyName);
       if (existing && typeof existing.Id === 'string') return existing.Id;
       const created = parseJsonObject(
-        await call(`key/gen?arg=${encodeURIComponent(keyName)}&type=ed25519&ipns-base=base36`),
+        await call(`key/gen?arg=${encodeURIComponent(keyName)}&type=ed25519&ipns-base=base36`, { totalMs: timeouts.callTotalMs }),
       );
       if (typeof created.Id !== 'string') throw new Error('key/gen returned no key id');
       return created.Id;
@@ -359,6 +509,7 @@ function createKuboClient(config: IpfsDeployConfig, fetchImpl: FetchImpl) {
       await call(
         `name/publish?arg=${encodeURIComponent(`/ipfs/${cid}`)}&key=${encodeURIComponent(keyName)}`
           + '&lifetime=8760h&ttl=1m&allow-offline=true&ipns-base=base36',
+        { totalMs: timeouts.callTotalMs },
       );
     },
   };
@@ -410,6 +561,11 @@ function normalizeEndpoint(raw: string, label: string, code: string): string {
   } catch {
     throw new DeployError(`The IPFS ${label} is not a valid URL.`, 400, undefined, code);
   }
+  if (url.username || url.password) {
+    // Credentials belong in the user name / password fields; a URL is echoed
+    // back by config GET and must never carry them.
+    throw new DeployError(`The IPFS ${label} must not contain a user name or password.`, 400, undefined, code);
+  }
   const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback)) {
     throw new DeployError(`The IPFS ${label} must use https (http is allowed only for localhost).`, 400, undefined, code);
@@ -454,6 +610,40 @@ function stringOr(value: unknown, fallback: string): string {
   return typeof value === 'string' && value ? value : fallback;
 }
 
-function errorText(err: unknown): string {
-  return err instanceof Error && err.message ? err.message : String(err);
+/**
+ * Transport failure or timeout → IPFS_UNREACHABLE (502). The message names the
+ * host and, when present, the system error code (ENOTFOUND, ECONNREFUSED, …);
+ * it never includes the request URL, headers or the raw error text.
+ */
+function unreachableError(
+  host: string,
+  timedOut: 'response' | 'total' | null,
+  responseMs: number,
+  totalMs: number,
+  err: unknown,
+): DeployError {
+  const message = timedOut === 'response'
+    ? `The IPFS node at ${host} did not respond within ${formatDuration(responseMs)}.`
+    : timedOut === 'total'
+      ? `The IPFS node at ${host} did not finish within ${formatDuration(totalMs)}.`
+      : `Could not reach the IPFS node at ${host}${systemErrorCodeSuffix(err)}.`;
+  return new DeployError(message, 502, undefined, 'IPFS_UNREACHABLE');
+}
+
+function systemErrorCodeSuffix(err: unknown): string {
+  const cause = err instanceof Error ? (err as Error & { cause?: unknown }).cause : undefined;
+  const code = cause && typeof cause === 'object' ? (cause as { code?: unknown }).code : undefined;
+  return typeof code === 'string' && /^[A-Z][A-Z0-9_]{1,40}$/.test(code) ? ` (${code})` : '';
+}
+
+function formatDuration(ms: number): string {
+  if (ms >= 60_000 && ms % 60_000 === 0) return `${ms / 60_000} min`;
+  if (ms >= 1_000 && ms % 1_000 === 0) return `${ms / 1_000} s`;
+  return `${ms} ms`;
+}
+
+/** Replaces every non-empty secret with a marker; longest first so substrings cannot leak. */
+export function secretRedactor(secrets: readonly string[]): (text: string) => string {
+  const needles = [...new Set(secrets.filter((secret) => secret.length > 0))].sort((a, b) => b.length - a.length);
+  return (text: string) => needles.reduce((out, needle) => out.split(needle).join(REDACTED), text);
 }

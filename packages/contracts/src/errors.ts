@@ -190,6 +190,21 @@ export const API_ERROR_CODES = [
   // composer instead of waiting on a stalled create. Retryable: the same
   // client-minted project id may be resubmitted.
   'PROJECT_CREATE_PREPARATION_TIMEOUT',
+  // KnowDesign ipfs-kubo deploy provider (apps/daemon/src/deploy/ipfs.ts).
+  // The Kubo RPC endpoint rejected the saved credentials (HTTP 401/403).
+  // Returned as HTTP 400 so clients offer "Edit settings", not a retry.
+  'IPFS_AUTH_FAILED',
+  // The configured RPC URL is not a URL, or uses http for a non-loopback host.
+  'IPFS_RPC_URL_INVALID',
+  // The node could not be reached (DNS, connect, TLS) or did not respond in
+  // time. HTTP 502; retryable. The message names the host, never credentials.
+  'IPFS_UNREACHABLE',
+  // The node answered `add` with a non-2xx status or returned no root CID.
+  // HTTP 502; retryable; no deployment row is written.
+  'IPFS_PIN_FAILED',
+  // D-008: on the hosted web surface only a gate-verified member may deploy
+  // to IPFS or change its settings. HTTP 403; the node is never contacted.
+  'IPFS_DEPLOY_SIGN_IN_REQUIRED',
   'INTERNAL_ERROR',
 ] as const;
 

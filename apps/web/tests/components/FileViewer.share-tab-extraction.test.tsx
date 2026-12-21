@@ -297,7 +297,11 @@ describe('Shared share shell header', () => {
     if (published) await screen.findByRole('switch', { name: /link access/i });
     else await screen.findByRole('menuitem', { name: /Generate and copy link/i });
     const heading = await screen.findByRole('heading', { name: 'Share', level: 2 });
-    expect(heading.parentElement?.nextElementSibling).toHaveClass('chrome-unified-panel--share');
+    // KnowDesign SHARE-1 (approved layout): the top-level "Deploy to IPFS" row sits
+    // between the Share header and the share panel; the panel follows it directly.
+    const ipfsRow = heading.parentElement?.nextElementSibling;
+    expect(ipfsRow).toContainElement(screen.getByTestId('ipfs-share-action'));
+    expect(ipfsRow?.nextElementSibling).toHaveClass('chrome-unified-panel--share');
     if (published) expect(document.querySelector('.chrome-publish-url')?.textContent).toBe(historicUrl);
     const close = screen.getByRole('button', { name: 'Close' });
     expect(close).toHaveAccessibleName('Close');

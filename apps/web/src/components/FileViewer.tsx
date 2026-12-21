@@ -150,7 +150,9 @@ import {
 } from '../collab/public-file-publish';
 import { moveWorkspaceProject, workspaceProjectMoveErrorCode } from '../state/projects';
 import { MoveToTeamConfirmDialog, moveConfirmSkipped } from './MoveToTeamConfirmDialog';
-import { IpfsDeployFields, IpfsDeploymentDetails } from './IpfsDeployFields';
+import { IpfsDeployFlow } from './share/IpfsDeployFlow';
+import { IpfsShareAction } from './share/IpfsShareAction';
+import { keepTabInsideDialog } from './share/dialog-focus';
 import type { Dict, Locale } from '../i18n/types';
 import {
   fetchLiveArtifact,
@@ -7966,7 +7968,10 @@ function HtmlViewer({
   const deploymentsLoadSeqRef = useRef(0);
   const [deployModalOpen, setDeployModalOpen] = useState(false);
   const [deployModalIntent, setDeployModalIntent] = useState<'deploy' | 'social-share'>('deploy');
+  // KnowDesign BR-3: an IPFS deploy in flight cannot be dismissed until it settles.
+  const deployCloseLockedRef = useRef(false);
   const closeDeployModal = useCallback(() => {
+    if (deployCloseLockedRef.current) return;
     setDeployModalOpen(false);
     setDeployModalIntent('deploy');
   }, []);
@@ -7975,6 +7980,8 @@ function HtmlViewer({
   const [deployPhase, setDeployPhase] = useState<'idle' | 'deploying' | 'preparing-link'>('idle');
   const [savingDeployConfig, setSavingDeployConfig] = useState(false);
   const [deployError, setDeployError] = useState<string | null>(null);
+  // KnowDesign: the structured code of the last failed deploy, so the IPFS flow can localize it.
+  const [deployFailureCode, setDeployFailureCode] = useState<string | null>(null);
   useExperienceError(deployError, 'artifact_deploy', projectId);
   const [deployResult, setDeployResult] = useState<WebDeployProjectFileResponse | null>(null);
   const [copiedDeployLink, setCopiedDeployLink] = useState<string | null>(null);
@@ -7992,6 +7999,23 @@ function HtmlViewer({
   const [cloudflareDomainPrefix, setCloudflareDomainPrefix] = useState('');
   const deployProviderLoadSeqRef = useRef(0);
   const deployTokenInputRef = useRef<HTMLInputElement | null>(null);
+  deployCloseLockedRef.current = deploying && deployProviderId === IPFS_KUBO_PROVIDER_ID;
+  // KnowDesign UX-1: the IPFS dialog takes keyboard focus when it opens and
+  // hands it back to the Share trigger when it closes (the menu item that
+  // opened it is gone by then).
+  const deployDialogTitleId = useId();
+  const deployDialogRef = useRef<HTMLDivElement | null>(null);
+  const shareTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const deployModalOpenRef = useRef(false);
+  deployModalOpenRef.current = deployModalOpen;
+  const ipfsDeployDialogOpen = workspaceActive && deployModalOpen && deployProviderId === IPFS_KUBO_PROVIDER_ID;
+  useEffect(() => {
+    if (!ipfsDeployDialogOpen) return;
+    deployDialogRef.current?.focus();
+    return () => {
+      if (!deployModalOpenRef.current) shareTriggerRef.current?.focus();
+    };
+  }, [ipfsDeployDialogOpen]);
   useEffect(() => {
     if (!workspaceActive || !deployModalOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -15105,10 +15129,11 @@ function HtmlViewer({
     };
   }
 
-  async function deployToSelectedProvider() {
+  async function deployToSelectedProvider(options: { ipns?: boolean; openGraph?: boolean } = {}): Promise<boolean> {
     setDeploying(true);
     setDeployPhase('deploying');
     setDeployError(null);
+    setDeployFailureCode(null);
     setDeployActionToast(null);
     setCopiedDeployLink(null);
     // Real-deploy analytics: report success only after the provider actually
@@ -15171,7 +15196,7 @@ function HtmlViewer({
           // saveDeployConfig bailed (missing/invalid token, e.g. user clicked
           // Deploy without entering a key) — count as a failed deploy attempt.
           fireDeployResult('failed', 'CONFIG_REQUIRED');
-          return;
+          return false;
         }
         if (!nextConfig?.configured) {
           const option = getDeployProviderOption(deployProviderId);
@@ -15187,6 +15212,12 @@ function HtmlViewer({
         deployProviderId === CLOUDFLARE_PAGES_PROVIDER_ID ? deployTarget : undefined,
         workspaceContext,
         deployRequestId,
+        deployProviderId === IPFS_KUBO_PROVIDER_ID
+          ? {
+              ...(typeof options.ipns === 'boolean' ? { ipns: options.ipns } : {}),
+              ...(options.openGraph === true ? { openGraph: true } : {}),
+            }
+          : undefined,
       );
       setDeploymentsByProvider((current) => ({
         ...current,
@@ -15203,9 +15234,10 @@ function HtmlViewer({
             url: next.url,
           }),
         });
-      } else {
-        fireDeployResult('failed', `STATUS_${next.status ?? 'UNKNOWN'}`);
+        return true;
       }
+      fireDeployResult('failed', `STATUS_${next.status ?? 'UNKNOWN'}`);
+      return false;
     } catch (err) {
       const option = getDeployProviderOption(deployProviderId);
       const message = err instanceof Error
@@ -15219,11 +15251,10 @@ function HtmlViewer({
       } else {
         setDeployError(message);
       }
-      fireDeployResult(
-        'failed',
-        tokenRequired ? 'CONFIG_REQUIRED' : deployErrorCode(err),
-        err,
-      );
+      const failureCode = tokenRequired ? 'CONFIG_REQUIRED' : deployErrorCode(err);
+      setDeployFailureCode(failureCode);
+      fireDeployResult('failed', failureCode, err);
+      return false;
     } finally {
       setDeploying(false);
       setDeployPhase('idle');
@@ -16808,6 +16839,7 @@ function HtmlViewer({
         : t('fileViewer.copyShareLink');
   const shareMenuLabel = t('fileViewer.shareLabel');
   const deployMenuLabel = t('fileViewer.deployModalTitle') || 'Deploy';
+  const isIpfsDeployModal = deployProviderId === IPFS_KUBO_PROVIDER_ID;
   const isSocialShareDeployModal = deployModalIntent === 'social-share';
   const deployModalKicker = isSocialShareDeployModal
     ? t('socialShare.projectSection')
@@ -17859,6 +17891,7 @@ function HtmlViewer({
                   </button>
                 ) : null}
                   <button
+                    ref={shareTriggerRef}
                     type="button"
                     className={`chrome-action chrome-action-secondary chrome-action-with-label chrome-action-text-only chrome-action-unified ${shareEntryStyles.toolbar}`}
                     aria-haspopup="menu"
@@ -17949,14 +17982,13 @@ function HtmlViewer({
                         closeLabel={t('common.close')}
                         onClose={closeDeployMenu}
                       >
-                        <ShareMoreMenu label={t('fileViewer.moreSharingOptions')} items={DEPLOY_PROVIDER_OPTIONS.map(option => ({
+                        {/* KnowDesign BR-1: IPFS is a top-level action below, not a "More" item. */}
+                        <ShareMoreMenu label={t('fileViewer.moreSharingOptions')} items={DEPLOY_PROVIDER_OPTIONS.filter(option => option.id !== IPFS_KUBO_PROVIDER_ID).map(option => ({
                           id: option.id,
                           label: deployActionLabelFor(option.id),
                           icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
                             {option.id === CLOUDFLARE_PAGES_PROVIDER_ID
                               ? <><rect x="4" y="3" width="16" height="18" rx="1.5" /><path d="M4 8h16M8 12h8M8 16h5" /></>
-                              : option.id === IPFS_KUBO_PROVIDER_ID
-                              ? <><path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7z" /><path d="M12 12v9.5M12 12l8.5-5M12 12 3.5 7" /></>
                               : <path d="M7 18H6a4 4 0 0 1-.6-8A7 7 0 0 1 19 9a4.5 4.5 0 0 1-1 9h-1M12 21V11m-3 3 3-3 3 3" />}
                           </svg>,
                           disabled: streaming || viewerOnly,
@@ -17964,6 +17996,13 @@ function HtmlViewer({
                           onSelect: () => { void openDeployModal(option.id); },
                         }))} />
                       </SharePanelHeader>
+
+                      <IpfsShareAction
+                        label={t('fileViewer.ipfsShareAction')}
+                        disabled={streaming || viewerOnly}
+                        title={viewerOnly ? viewerOnlyDisabledTitle : streaming ? t('fileViewer.shareAfterGenerationComplete') : undefined}
+                        onActivate={() => { void openDeployModal(IPFS_KUBO_PROVIDER_ID); }}
+                      />
 
                       <ShareTab
                         publicationQueryState={publicQuery.identity === publicFileReadIdentity ? publicQuery.status : 'loading'}
@@ -19010,14 +19049,25 @@ function HtmlViewer({
             if (event.target === event.currentTarget) closeDeployModal();
           }}
         >
-          <div className="modal deploy-modal deploy-flow-modal" role="dialog" aria-modal="true">
+          <div
+            ref={deployDialogRef}
+            tabIndex={-1}
+            className="modal deploy-modal deploy-flow-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={deployDialogTitleId}
+            onKeyDown={isIpfsDeployModal ? (event) => keepTabInsideDialog(event, event.currentTarget) : undefined}
+          >
             <div className="deploy-flow-modal__scroll">
               <div className="modal-head">
                 <div className="kicker">{deployModalKicker}</div>
-                <h2>{deployModalTitle}</h2>
+                <h2 id={deployDialogTitleId}>{deployModalTitle}</h2>
                 <p className="subtitle">{deployModalSubtitle}</p>
               </div>
               <div className="deploy-form">
+                {/* IPFS shows its own gateway/CID/IPNS results with copy buttons
+                    (IpfsDeployFlow); the generic share block would repeat the link. */}
+                {deployProviderId !== IPFS_KUBO_PROVIDER_ID ? (
                 <div className={`deploy-social-share${activeProjectSocialShare ? '' : ' is-locked'}${socialShareBlockedState ? ` is-${socialShareBlockedState}` : ''}`}>
                   <div className="deploy-social-share__head">
                     <div className="deploy-social-share__label">
@@ -19072,10 +19122,12 @@ function HtmlViewer({
                     </div>
                   ) : null}
                 </div>
+                ) : null}
               <label className="deploy-provider-field">
                 <span className="deploy-field-title">{t('fileViewer.deployProviderLabel')}</span>
                 <select
                   value={deployProviderId}
+                  disabled={isIpfsDeployModal && deploying}
                   onChange={(e) => {
                     void changeDeployProvider(e.target.value as WebDeployProviderId);
                   }}
@@ -19102,10 +19154,17 @@ function HtmlViewer({
                 </label>
               ) : null}
               {deployProviderId === IPFS_KUBO_PROVIDER_ID ? (
-                <IpfsDeployFields
+                <IpfsDeployFlow
                   config={deployConfig}
+                  deployment={activeDeployment?.providerId === IPFS_KUBO_PROVIDER_ID ? activeDeployment : null}
+                  deploying={deploying}
+                  error={deployError ? { message: deployError, code: deployFailureCode } : null}
                   onConfigChange={(next) => syncDeployFormFromConfig(IPFS_KUBO_PROVIDER_ID, next)}
-                  onError={setDeployError}
+                  onError={(message) => {
+                    setDeployFailureCode(null);
+                    setDeployError(message);
+                  }}
+                  onDeploy={(options) => deployToSelectedProvider(options)}
                 />
               ) : (
                 <>
@@ -19221,7 +19280,7 @@ function HtmlViewer({
                     </p>
                   ) : null}
                 </>
-              ) : (
+              ) : isIpfsDeployModal ? null : (
                 <div className="deploy-field-grid">
                   <label>
                     <span className="deploy-field-title">{t('fileViewer.vercelTeamId')}</span>
@@ -19241,8 +19300,10 @@ function HtmlViewer({
                   </label>
                 </div>
               )}
-              {deployError ? <p className="deploy-error">{deployError}</p> : null}
+              {/* KnowDesign: the IPFS flow renders its own error, progress and result. */}
+              {deployError && !isIpfsDeployModal ? <p className="deploy-error">{deployError}</p> : null}
               {!deployError
+                && !isIpfsDeployModal
                 && deployPhase === 'idle'
                 && deployResultCards.length > 0
                 && deployResultState(activeDeployment?.status) === 'ready' ? (
@@ -19250,7 +19311,7 @@ function HtmlViewer({
                   {t('fileViewer.deployLinkReady')} · {t('fileViewer.deployResultLabel')}
                 </p>
               ) : null}
-              {deployResultCards.length > 0 ? (
+              {deployResultCards.length > 0 && !isIpfsDeployModal ? (
                 <div className={`deploy-result-block ${deployResultState(activeDeployment?.status)}`}>
                   <div className="deploy-result-summary">
                     <div className="deploy-result-summary-head">
@@ -19326,7 +19387,6 @@ function HtmlViewer({
                         );
                       })}
                     </div>
-                    <IpfsDeploymentDetails deployment={activeDeployment} />
                   </div>
                 </div>
               ) : null}
@@ -19336,10 +19396,12 @@ function HtmlViewer({
               <button
                 type="button"
                 className="ghost-link button-like"
+                disabled={isIpfsDeployModal && deploying}
                 onClick={closeDeployModal}
               >
                 {t('common.cancel')}
               </button>
+              {isIpfsDeployModal ? null : (
               <button
                 type="button"
                 className="viewer-action primary"
@@ -19350,6 +19412,7 @@ function HtmlViewer({
               >
                 {deployButtonLabel}
               </button>
+              )}
             </div>
           </div>
         </div>,

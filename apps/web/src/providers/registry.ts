@@ -1852,9 +1852,13 @@ export async function importDeployEnv(
   });
   if (!resp.ok) {
     const payload = (await resp.json().catch(() => null)) as
-      | { error?: { message?: string } }
+      | { error?: { message?: string; code?: string } }
       | null;
-    throw new Error(payload?.error?.message || `Could not import settings (${resp.status})`);
+    // Keep the daemon code (e.g. IPFS_DEPLOY_SIGN_IN_REQUIRED) so the UI can localize it.
+    throw Object.assign(
+      new Error(payload?.error?.message || `Could not import settings (${resp.status})`),
+      payload?.error?.code ? { code: payload.error.code } : {},
+    );
   }
   return (await resp.json()) as ImportDeployEnvResponse;
 }
@@ -1870,9 +1874,13 @@ export async function updateDeployConfig(
     });
     if (!resp.ok) {
       const payload = (await resp.json().catch(() => null)) as
-        | { error?: { message?: string }; message?: string }
+        | { error?: { message?: string; code?: string }; message?: string }
         | null;
-      throw new Error(payload?.error?.message || payload?.message || `Could not save deploy config (${resp.status})`);
+      // Keep the daemon code (e.g. IPFS_RPC_URL_INVALID) so the UI can localize it.
+      throw Object.assign(
+        new Error(payload?.error?.message || payload?.message || `Could not save deploy config (${resp.status})`),
+        payload?.error?.code ? { code: payload.error.code } : {},
+      );
     }
     return (await resp.json()) as WebDeployConfigResponse;
   } catch (err) {
@@ -1932,12 +1940,17 @@ export async function deployProjectFile(
   target?: 'preview' | 'production',
   workspaceContext?: WorkspaceCollabContext | null,
   requestId?: string,
+  options?: { ipns?: boolean; openGraph?: boolean },
 ): Promise<WebDeployProjectFileResponse> {
   const body = {
     fileName,
     providerId,
     ...(cloudflarePages ? { cloudflarePages } : {}),
     ...(target ? { target } : {}),
+    // ipfs-kubo only: an explicit per-deploy IPNS choice; omitted keeps the saved default.
+    ...(typeof options?.ipns === 'boolean' ? { ipns: options.ipns } : {}),
+    // ipfs-kubo only: capture and link an OpenGraph preview image before upload.
+    ...(options?.openGraph === true ? { openGraph: true } : {}),
   };
   const resp = await fetch(`/api/projects/${encodeURIComponent(projectId)}/deploy`, {
     method: 'POST',

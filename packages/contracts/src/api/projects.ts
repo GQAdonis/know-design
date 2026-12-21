@@ -859,6 +859,19 @@ export interface IpfsDeploymentInfo {
   ipnsKey?: string;
   ipnsName?: string;
   ipnsUrl?: string;
+  /**
+   * Set when the site was pinned but the IPNS name could not be published.
+   * The deployment is still a success (CID and gateway URL are valid); this is
+   * the public mirror of the stored `providerMetadata.ipnsError`.
+   */
+  ipnsError?: string;
+  /** Absolute gateway URL of the OpenGraph preview image linked from the root page. */
+  ogImageUrl?: string;
+  /**
+   * Set when a link preview was requested but its image could not be made.
+   * The page is still published, with OpenGraph text tags only.
+   */
+  ogImageError?: string;
 }
 export type DeploymentStatus =
   | 'deploying'
@@ -1031,6 +1044,11 @@ export interface DeployProjectFileRequest {
   target?: 'preview' | 'production';
   /** ipfs-kubo: publish the project's IPNS key; defaults to the saved `ipnsDefault`. */
   ipns?: boolean;
+  /**
+   * ipfs-kubo: capture the root page as a 1200x630 image, upload it, and write
+   * OpenGraph/Twitter card tags pointing at it into the root page before upload.
+   */
+  openGraph?: boolean;
 }
 
 export interface DeployProjectFileResponse extends DeploymentInfo {}

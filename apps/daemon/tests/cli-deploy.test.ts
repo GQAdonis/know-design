@@ -415,6 +415,42 @@ describe('od deploy CLI · ipfs-kubo', () => {
     expect(result.stdout).toContain('ipns https://gw.example/ipns/k51x/');
   });
 
+  it('sends openGraph=true with --opengraph and prints the preview image link', async () => {
+    stub.setResponder(() => ({
+      status: 200,
+      body: {
+        ...STUB_DEPLOYMENT,
+        providerId: 'ipfs-kubo',
+        url: 'https://gw.example/ipfs/bafyroot/',
+        ipfs: { cid: 'bafyroot', gatewayUrl: 'https://gw.example/ipfs/bafyroot/', ogImageUrl: 'https://gw.example/ipfs/bafyimg/og-image.png' },
+      },
+    }));
+    const result = await runCli([
+      'deploy', 'proj-1', '--file', 'index.html', '--provider', 'ipfs-kubo', '--opengraph', '--daemon-url', stub.baseUrl,
+    ]);
+    expect(result.code).toBe(0);
+    expect(JSON.parse(stub.requests[0]!.body)).toEqual({ fileName: 'index.html', providerId: 'ipfs-kubo', openGraph: true });
+    expect(result.stdout).toContain('og:image https://gw.example/ipfs/bafyimg/og-image.png');
+  });
+
+  it('warns and reports ogImageError under --json when the preview image failed, exiting 0', async () => {
+    stub.setResponder(() => ({
+      status: 200,
+      body: {
+        ...STUB_DEPLOYMENT,
+        providerId: 'ipfs-kubo',
+        url: 'https://gw.example/ipfs/bafyroot/',
+        ipfs: { cid: 'bafyroot', gatewayUrl: 'https://gw.example/ipfs/bafyroot/', ogImageError: 'needs the desktop app' },
+      },
+    }));
+    const human = await runCli(['deploy', 'proj-1', '--file', 'index.html', '--provider', 'ipfs-kubo', '--opengraph', '--daemon-url', stub.baseUrl]);
+    expect(human.code).toBe(0);
+    expect(human.stderr).toContain('[deploy] warning: needs the desktop app');
+    const json = await runCli(['deploy', 'proj-1', '--file', 'index.html', '--provider', 'ipfs-kubo', '--opengraph', '--json', '--daemon-url', stub.baseUrl]);
+    expect(json.code).toBe(0);
+    expect(JSON.parse(json.stdout.trim().split('\n').pop()!)).toMatchObject({ ogImageError: 'needs the desktop app' });
+  });
+
   it('sends ipns=false with --no-ipns', async () => {
     const result = await runCli([
       'deploy', 'proj-1', '--file', 'index.html', '--provider', 'ipfs-kubo', '--no-ipns', '--daemon-url', stub.baseUrl,
@@ -452,5 +488,116 @@ describe('od deploy CLI · ipfs-kubo', () => {
     const result = await runCli(['deploy', 'config', '--provider', 'ipfs-kubo', '--json', '--daemon-url', stub.baseUrl]);
     expect(result.code).toBe(0);
     expect(stub.requests[0]).toMatchObject({ method: 'GET', url: '/api/deploy/config?providerId=ipfs-kubo' });
+  });
+
+  // ---- ipfs-deploy-ui-and-d008-gate: CLI-1, ERR-2/ERR-3 (CLI part), D008-1, URL-1
+
+  function lastJsonLine(text: string): unknown {
+    const lines = text.split('\n').map((line) => line.trim()).filter((line) => line.startsWith('{'));
+    return JSON.parse(lines[lines.length - 1] ?? '{}');
+  }
+
+  it.each([
+    ['IPFS_UNREACHABLE', 502, 'Could not reach the IPFS node at rpc.example.'],
+    ['IPFS_PIN_FAILED', 502, 'IPFS RPC add on rpc.example failed with HTTP 500: boom'],
+    ['IPFS_AUTH_FAILED', 400, 'The IPFS RPC endpoint rejected the saved credentials.'],
+  ])('prints %s in human mode and exits non-zero', async (code, status, message) => {
+    stub.setResponder(() => ({ status, body: { error: { code, message } } }));
+    const result = await runCli(['deploy', 'proj-1', '--file', 'index.html', '--provider', 'ipfs-kubo', '--daemon-url', stub.baseUrl]);
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toContain(`[deploy] ${code}: ${message}`);
+    expect(lastJsonLine(result.stderr)).toMatchObject({ error: { code } });
+  });
+
+  it('keeps the code in the structured error under --json', async () => {
+    stub.setResponder(() => ({ status: 502, body: { error: { code: 'IPFS_PIN_FAILED', message: 'pin failed' } } }));
+    const result = await runCli(['deploy', 'proj-1', '--file', 'index.html', '--provider', 'ipfs-kubo', '--json', '--daemon-url', stub.baseUrl]);
+    expect(result.code).not.toBe(0);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).not.toContain('[deploy] IPFS_PIN_FAILED');
+    expect(lastJsonLine(result.stderr)).toMatchObject({ error: { code: 'IPFS_PIN_FAILED', message: 'pin failed' } });
+  });
+
+  it('exits non-zero with IPFS_DEPLOY_SIGN_IN_REQUIRED from a hosted daemon (D008-1)', async () => {
+    stub.setResponder(() => ({
+      status: 403,
+      body: { error: { code: 'IPFS_DEPLOY_SIGN_IN_REQUIRED', message: 'Sign in to deploy to IPFS.' } },
+    }));
+    const human = await runCli(['deploy', 'proj-1', '--file', 'index.html', '--provider', 'ipfs-kubo', '--daemon-url', stub.baseUrl]);
+    expect(human.code).not.toBe(0);
+    expect(human.stderr).toContain('IPFS_DEPLOY_SIGN_IN_REQUIRED');
+    const json = await runCli(['deploy', 'proj-1', '--file', 'index.html', '--provider', 'ipfs-kubo', '--json', '--daemon-url', stub.baseUrl]);
+    expect(json.code).not.toBe(0);
+    expect(lastJsonLine(json.stderr)).toMatchObject({ error: { code: 'IPFS_DEPLOY_SIGN_IN_REQUIRED' } });
+  });
+
+  const IPNS_FAILED_DEPLOYMENT = {
+    ...STUB_DEPLOYMENT,
+    providerId: 'ipfs-kubo',
+    url: 'https://gw.example/ipfs/bafyroot/',
+    statusMessage: 'Pinned on your IPFS node. IPNS publish failed: routing not ready',
+    ipfs: { cid: 'bafyroot', gatewayUrl: 'https://gw.example/ipfs/bafyroot/', ipnsKey: 'kd-proj-1', ipnsError: 'routing not ready' },
+  };
+
+  it('prints an IPNS warning on success with ipnsError and exits 0 (ERR-3)', async () => {
+    stub.setResponder(() => ({ status: 200, body: IPNS_FAILED_DEPLOYMENT }));
+    const result = await runCli(['deploy', 'proj-1', '--file', 'index.html', '--provider', 'ipfs-kubo', '--ipns', '--daemon-url', stub.baseUrl]);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('cid bafyroot');
+    expect(result.stderr).toContain('[deploy] warning: the IPNS name could not be updated (routing not ready)');
+  });
+
+  it('includes ipnsError in --json output (ERR-3)', async () => {
+    stub.setResponder(() => ({ status: 200, body: IPNS_FAILED_DEPLOYMENT }));
+    const result = await runCli(['deploy', 'proj-1', '--file', 'index.html', '--provider', 'ipfs-kubo', '--ipns', '--json', '--daemon-url', stub.baseUrl]);
+    expect(result.code).toBe(0);
+    const parsed = JSON.parse(result.stdout);
+    expect(parsed.ipnsError).toBe('routing not ready');
+    expect(parsed.ipfs.ipnsError).toBe('routing not ready');
+  });
+
+  it('omits ipnsError from --json output when IPNS succeeded', async () => {
+    stub.setResponder(() => ({
+      status: 200,
+      body: { ...STUB_DEPLOYMENT, providerId: 'ipfs-kubo', ipfs: { cid: 'bafyroot', gatewayUrl: 'https://gw.example/ipfs/bafyroot/' } },
+    }));
+    const result = await runCli(['deploy', 'proj-1', '--file', 'index.html', '--provider', 'ipfs-kubo', '--json', '--daemon-url', stub.baseUrl]);
+    expect(result.code).toBe(0);
+    expect('ipnsError' in JSON.parse(result.stdout)).toBe(false);
+  });
+
+  it('sets the RPC URL through PUT /api/deploy/config (URL-1)', async () => {
+    stub.setResponder(() => ({
+      status: 200,
+      body: { providerId: 'ipfs-kubo', configured: true, rpcUrl: 'https://rpc.prometheusags.ai', username: 'u', passwordMask: 'saved-ipfs-password' },
+    }));
+    const result = await runCli(['deploy', 'config', '--provider', 'ipfs-kubo', '--rpc-url', 'https://rpc.prometheusags.ai', '--daemon-url', stub.baseUrl]);
+    expect(result.code).toBe(0);
+    expect(stub.requests[0]).toMatchObject({ method: 'PUT', url: '/api/deploy/config' });
+    expect(JSON.parse(stub.requests[0]!.body)).toEqual({ providerId: 'ipfs-kubo', rpcUrl: 'https://rpc.prometheusags.ai' });
+    expect(result.stdout).toContain('rpc https://rpc.prometheusags.ai as u');
+  });
+
+  it('reads the RPC URL back without a password (URL-1, SEC-1)', async () => {
+    stub.setResponder(() => ({
+      status: 200,
+      body: { providerId: 'ipfs-kubo', configured: true, rpcUrl: 'https://node.example/custom/api/v0', username: 'u', passwordMask: 'saved-ipfs-password' },
+    }));
+    const result = await runCli(['deploy', 'config', '--provider', 'ipfs-kubo', '--daemon-url', stub.baseUrl]);
+    expect(result.code).toBe(0);
+    expect(stub.requests[0]).toMatchObject({ method: 'GET', url: '/api/deploy/config?providerId=ipfs-kubo', body: '' });
+    expect(result.stdout).toContain('rpc https://node.example/custom/api/v0 as u');
+    expect(result.stdout).toContain('password saved');
+    expect(result.stdout).not.toContain('saved-ipfs-password');
+  });
+
+  it('prints the code when the daemon rejects the RPC URL (URL-1 negative)', async () => {
+    stub.setResponder(() => ({
+      status: 400,
+      body: { error: { code: 'IPFS_RPC_URL_INVALID', message: 'The IPFS RPC URL must use https (http is allowed only for localhost).' } },
+    }));
+    const result = await runCli(['deploy', 'config', '--provider', 'ipfs-kubo', '--rpc-url', 'http://rpc.example.com', '--daemon-url', stub.baseUrl]);
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toContain('[deploy] IPFS_RPC_URL_INVALID');
   });
 });
