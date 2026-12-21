@@ -1,0 +1,13 @@
+{
+  "changeId": "tests-authored",
+  "schemaVersion": "1",
+  "tasks": [
+    {
+      "id": "1",
+      "title": "Author the new and extended contracts, daemon and web tests named in the contract",
+      "done": true,
+      "doneAt": "2026-12-20T11:39:52Z",
+      "doneBy": "claude-code"
+    }
+  ]
+}

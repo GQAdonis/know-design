@@ -1,0 +1,10 @@
+{
+  "kind": "request",
+  "id": "kbd-goal-spec-1797591326",
+  "question": "Specification complete. SPEC.md is ready (independent review: PASS). How do you want to proceed, and which D-008 option (OQ-1: A, B or C)?",
+  "context": "",
+  "hints": ["Approve — begin Creation","Request revision","Stop here"],
+  "criticality": "high",
+  "caller": "kbd-goal-spec",
+  "write_back_path": ""
+}

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KnowMe Publisher Console — Design Draft</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Roboto:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="KnowMe Publisher Console — Design Draft">
+  <meta property="og:description" content="Design draft · synthetic data · nothing is ever sent or published">
+  <meta property="og:url" content="https://ipfs.prometheusags.ai/ipns/k51qzi5uqu5dghtg7u7jzpofcnb7ew2bhpaw4m6qejd1g547iok7694c6rsill/">
+  <meta property="og:image" content="https://ipfs.prometheusags.ai/ipfs/bafybeib3rvbsndyjxtsqdhlu5owqam2rkeaejuynqvemudmeh3v3e3h2i4/og-image.png">
+  <meta property="og:image:secure_url" content="https://ipfs.prometheusags.ai/ipfs/bafybeib3rvbsndyjxtsqdhlu5owqam2rkeaejuynqvemudmeh3v3e3h2i4/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="KnowMe Publisher Console — Design Draft">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="KnowMe Publisher Console — Design Draft">
+  <meta name="twitter:description" content="Design draft · synthetic data · nothing is ever sent or published">
+  <meta name="twitter:image" content="https://ipfs.prometheusags.ai/ipfs/bafybeib3rvbsndyjxtsqdhlu5owqam2rkeaejuynqvemudmeh3v3e3h2i4/og-image.png">
+  <meta name="twitter:image:alt" content="KnowMe Publisher Console — Design Draft">
+</head>
+<body>
+  <a class="skip-link" href="#main" data-action="skip">Skip to content</a>
+  <div class="app">
+    <aside class="sidebar" aria-label="Console">
+      <div class="brand-block">
+        <div class="wordmark">KnowMe</div>
+        <div class="brand-meta">
+          <span class="product-name">Publisher Console</span>
+          <span class="pending-chip" title="Approved KnowMe logo not supplied">Logo pending</span>
+        </div>
+      </div>
+
+      <div class="ws-switcher">
+        <label for="ws-select">Workspace</label>
+        <select id="ws-select" data-bind="ws">
+          <option value="demo">Demo Studio</option>
+          <option value="example">Example Team</option>
+        </select>
+      </div>
+
+      <nav class="main-nav" aria-label="Main navigation">
+        <ul class="nav-list">
+          <li><button type="button" class="nav-item" data-action="nav" data-view="overview">Overview</button></li>
+          <li><button type="button" class="nav-item" data-action="nav" data-view="library">Content Library</button></li>
+          <li><button type="button" class="nav-item" data-action="nav" data-view="brand">Brand Packs</button></li>
+          <li><button type="button" class="nav-item" data-action="nav" data-view="editions">Audience Editions</button></li>
+          <li><button type="button" class="nav-item" data-action="nav" data-view="releases">Releases</button></li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-foot">
+        <button type="button" class="theme-toggle" data-action="theme" id="theme-toggle" aria-pressed="false">
+          <span class="theme-label">Dark theme</span>
+        </button>
+        <p class="draft-note">Design draft · synthetic data · nothing is ever sent or published</p>
+      </div>
+    </aside>
+
+    <main id="main" class="main" tabindex="-1"></main>
+  </div>
+
+  <dialog id="confirm-dialog" class="dialog" aria-labelledby="confirm-title">
+    <div id="confirm-body"></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="data.js"></script>
+  <script src="core.js"></script>
+  <script src="views.js"></script>
+  <script src="composer.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -2,39 +2,39 @@
   "schemaVersion": "5",
   "generatedBy": "kbd-runtime",
   "projectionContractVersion": 2,
-  "sourceRevision": 479,
-  "derivedRevision": 479,
+  "sourceRevision": 620,
+  "derivedRevision": 620,
   "frontier": {
     "43032be1-f4c6-4bf6-b786-1e3079cd91bd": 345,
-    "97a8431f-a78f-4c30-8ca5-78f4c4caa996": 134
+    "97a8431f-a78f-4c30-8ca5-78f4c4caa996": 275
   },
   "conflictCount": 0,
   "projectId": "a8c368f8-482a-4e04-80fc-3bca9a14e864",
   "runId": "deploy-web-to-knowme-k8s-20260914T102437Z",
   "path": [
-    "htmx-prototypes-and-ipfs-deploy"
+    "ipfs-deploy-ui-and-d008-gate"
   ],
   "phaseIds": [
-    "htmx-prototypes-and-ipfs-deploy"
+    "ipfs-deploy-ui-and-d008-gate"
   ],
-  "activePhaseId": "htmx-prototypes-and-ipfs-deploy",
-  "activePhase": "htmx-prototypes-and-ipfs-deploy",
-  "phase": "htmx-prototypes-and-ipfs-deploy",
+  "activePhaseId": "ipfs-deploy-ui-and-d008-gate",
+  "activePhase": "ipfs-deploy-ui-and-d008-gate",
+  "phase": "ipfs-deploy-ui-and-d008-gate",
   "parentPhase": null,
   "childPointer": null,
   "change": null,
   "currentTask": null,
   "status": "ready",
   "lifecycle": "ready",
-  "stageId": "reflect",
+  "stageId": "execute",
   "stageStatus": "IN_PROGRESS",
   "completionMetric": "implementation",
-  "implementationCompleted": 19,
-  "implementationTotal": 65,
-  "planRevision": 6,
-  "revision": 479,
-  "exactNextCommand": "/kbd-assess htmx-prototypes-and-ipfs-deploy",
+  "implementationCompleted": 24,
+  "implementationTotal": 70,
+  "planRevision": 7,
+  "revision": 620,
+  "exactNextCommand": "/kbd-execute ipfs-deploy-ui-and-d008-gate (continue boundary-and-records at task 6; remaining live scenarios need owner go-ahead)",
   "nextChange": null,
   "nextTask": null,
-  "updatedAt": "2026-11-14T19:02:22.506808Z"
+  "updatedAt": "2026-12-21T16:52:36.702818Z"
 }

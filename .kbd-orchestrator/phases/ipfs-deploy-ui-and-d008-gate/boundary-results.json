@@ -1,0 +1,180 @@
+{
+  "phase": "ipfs-deploy-ui-and-d008-gate",
+  "projectId": "a8c368f8-482a-4e04-80fc-3bca9a14e864",
+  "runId": "deploy-web-to-knowme-k8s-20260914T102437Z",
+  "contractDigest": "376269ea810cda23147de1e708653fb817092fe05e9e131f16b1ad586bbfee0c",
+  "executedBy": "Claude Code agent session (operator-authorized live runs); UI-DESK-1 verified by the operator; UX-1 by an independent read-only reviewer context",
+  "scenarios": [
+    {
+      "id": "UI-DESK-1",
+      "status": "PASS",
+      "attempted": "Deploy to IPFS with IPNS and link preview from the Share panel of the packaged desktop app (2026-12-18)",
+      "observed": "Owner verified the desktop deploy with preview works; deployment row and CID recorded at 18:39Z. Not rerun on the 2026-12-20 rebuild; the rebuilt app's dialog was opened and its focus behaviour checked without publishing",
+      "evidence": "review/boundary-2026-12-18/README.md; review/boundary-2026-12-18/19-cli-deploy-ipns-og.json; review/boundary-2026-12-18/41-tpl1r-desktop-build19.log"
+    },
+    {
+      "id": "UI-WEB-1",
+      "status": "PASS",
+      "attempted": "Deploy with IPNS from the packaged web sidecar in Chromium (2026-12-20)",
+      "observed": "Deploy succeeded, CID bafybeih44e2xih5nub5slm67o6rnqom2brz6sdndcfyu55oecaieukwiuy, IPNS name equal to the desktop one, copy actions present",
+      "evidence": "review/boundary-2026-12-18/README.md; review/boundary-2026-12-18/screens/20-web-ipfs-dialog.png; review/boundary-2026-12-18/screens/21-web-ipfs-result.png"
+    },
+    {
+      "id": "CLI-1",
+      "status": "PASS",
+      "attempted": "od deploy --provider ipfs-kubo --ipns --opengraph against the installed build (2026-12-18); wrong-password negative control (2026-12-20)",
+      "observed": "Exit 0 in 43 s with CID, gateway URL and IPNS name, no password in output; wrong password exits 1 with IPFS_AUTH_FAILED",
+      "evidence": "review/boundary-2026-12-18/19-cli-deploy-ipns-og.json; review/boundary-2026-12-18/23-err1-err2.log"
+    },
+    {
+      "id": "GW-1",
+      "status": "PASS",
+      "attempted": "Fetch every deployed file at the gateway, a missing path, the IPNS name; od-mock CRUD at the gateway URL",
+      "observed": "8/8 files 200, missing path 404, IPNS resolves. First run failed: deploy refused the generated prototype ({{item.cover}}); after B5 repair 2 the deploy exits 0 and list/add/empty-title error/edit/delete work at the gateway URL (through a source daemon; the rebuilt app contains the fix)",
+      "evidence": "review/boundary-2026-12-18/22-gw1.log; review/boundary-2026-12-18/26-repair2-red.log; review/boundary-2026-12-18/27-repair2-green.log; review/boundary-2026-12-18/28-repair2-gw1-rerun.log; review/boundary-2026-12-18/screens/26-gw1-cid-crud.png"
+    },
+    {
+      "id": "ERR-1",
+      "status": "PASS",
+      "attempted": "Deploy with a wrong password from a throwaway project in the packaged web UI",
+      "observed": "\"Your IPFS node rejected these credentials.\", role=alert, focus on Edit settings, API 400 IPFS_AUTH_FAILED, deployment rows 0 -> 0; IPFS config restored byte-identical",
+      "evidence": "review/boundary-2026-12-18/23-err1-err2.log; review/boundary-2026-12-18/screens/22-err1-wrong-password.png"
+    },
+    {
+      "id": "ERR-2",
+      "status": "PASS",
+      "attempted": "Deploy with an unreachable RPC host from the throwaway project; daemon tests",
+      "observed": "\"Can't reach the IPFS node at ipfs-unreachable.invalid.\" with Retry, API 502 IPFS_UNREACHABLE, rows 0",
+      "evidence": "review/boundary-2026-12-18/23-err1-err2.log; review/boundary-2026-12-18/screens/23-err2-unreachable.png; review/boundary-2026-12-18/14c-daemon-tests.log"
+    },
+    {
+      "id": "ERR-3",
+      "status": "PASS",
+      "attempted": "Daemon and web tests for a failed pin (2026-12-18)",
+      "observed": "IPFS_PIN_FAILED mapped to the localized message, no deployment row",
+      "evidence": "review/boundary-2026-12-18/README.md; review/boundary-2026-12-18/14c-daemon-tests.log; review/boundary-2026-12-18/15-web-tests.log"
+    },
+    {
+      "id": "SHARE-1",
+      "status": "PASS",
+      "attempted": "Web tests for the top-level Deploy to IPFS action; rerun 2026-12-20 with the dialog tests",
+      "observed": "Action visible without opening More sharing options, disabled states carry their reasons; 27/27 in the file pass",
+      "evidence": "review/boundary-2026-12-18/15-web-tests.log; review/boundary-2026-12-18/36-repair4-green.log"
+    },
+    {
+      "id": "I18N-1",
+      "status": "PASS",
+      "attempted": "i18n key tests across 19 locales and typecheck (2026-12-18); typecheck rerun 2026-12-20",
+      "observed": "All IPFS keys present in 19 locales; pnpm typecheck exit 0",
+      "evidence": "review/boundary-2026-12-18/15-web-tests.log; review/boundary-2026-12-18/37-typecheck.log"
+    },
+    {
+      "id": "SEC-1",
+      "status": "PASS",
+      "attempted": "Leak scan for the IPFS password over responses, CLI output, uploaded files, logs, evidence and the git tree, with a planted control",
+      "observed": "0 hits in every target; the planted control was found. Adjacent finding outside the oracle: the password appears in chat history of two earlier projects in the packaged app data, typed by the operator",
+      "evidence": "review/boundary-2026-12-18/24-sec1-leak-scan.log"
+    },
+    {
+      "id": "D008-1",
+      "status": "PASS",
+      "attempted": "Local daemon with OD_DEPLOYMENT_SURFACE=web and a fake Kubo; daemon tests",
+      "observed": "Unknown surface refuses to start; anonymous, unsigned and wrong-secret requests get 403 IPFS_DEPLOY_SIGN_IN_REQUIRED with 0 Kubo calls; member gets 200 with 1 add; CLI without headers exits 1",
+      "evidence": "review/boundary-2026-12-18/21-d008-hosted-live.log; review/boundary-2026-12-18/14c-daemon-tests.log"
+    },
+    {
+      "id": "TPL-R-1",
+      "status": "PASS",
+      "attempted": "One agent generation from htmx-alpine-prototype on the installed build (codex agent after the Claude Code agent failed sign-in); validate-manifest; vendor compare; desktop preview on the rebuilt app",
+      "observed": "Generation produced 26 files; od-prototype.json validates; vendor tree identical to the template (20 files); desktop preview renders the list with covers; add, empty-title error, edit and delete work in the sandboxed blob preview document (driven in a second frame with the same shell, sandbox and host-built HTML). External-browser preview stays empty: known limit, decision-log D-014",
+      "evidence": "review/boundary-2026-12-18/25-tpl1r-gw1-findings.log; review/boundary-2026-12-18/41-tpl1r-desktop-build19.log; review/boundary-2026-12-18/screens/27-tpl1r-desktop-preview-build19.png; review/boundary-2026-12-18/screens/29-tpl1r-desktop-crud-build19.png; review/boundary-2026-12-18/tpl1r/od-prototype.json"
+    },
+    {
+      "id": "URL-1",
+      "status": "PASS",
+      "attempted": "Daemon and web tests for the configurable RPC URL (2026-12-18); live deploys on the default host",
+      "observed": "Bare host derives /api/v0, saved /api/v0 URLs keep working, reset to default works",
+      "evidence": "review/boundary-2026-12-18/README.md; review/boundary-2026-12-18/14c-daemon-tests.log; review/boundary-2026-12-18/15-web-tests.log"
+    },
+    {
+      "id": "REG-1",
+      "status": "PASS",
+      "attempted": "Focused daemon and web suites, guard and typecheck (2026-12-18); rerun of the changed areas after repairs 2-4",
+      "observed": "Daemon deploy tests 139 pass; web share tests 21 files 287 pass; pnpm typecheck and pnpm guard exit 0; lint:craft exit 0. Full suites not run locally (project rule)",
+      "evidence": "review/boundary-2026-12-18/14c-daemon-tests.log; review/boundary-2026-12-18/27-repair2-green.log; review/boundary-2026-12-18/36b-repair4-neighbours.log; review/boundary-2026-12-18/37-typecheck.log; review/boundary-2026-12-18/38-guard.log; review/boundary-2026-12-18/20-lint-craft.log"
+    },
+    {
+      "id": "UX-1",
+      "status": "PASS",
+      "attempted": "Independent prometheus-ui-review on the final diff, three passes",
+      "observed": "First pass BLOCK (2 focus findings), second BLOCK (1 path left), final PASS after B5 repairs 3 and 4 with no blocking finding; 4 non-blocking findings recorded, not addressed. The reviewer read code and did not run browsers",
+      "evidence": "review/boundary-2026-12-18/29-ux1-review.md; review/boundary-2026-12-18/34-ux1-rereview.md; review/boundary-2026-12-18/39-ux1-final-review.md; review/boundary-2026-12-18/35-repair4-red.log; review/boundary-2026-12-18/36-repair4-green.log"
+    },
+    {
+      "id": "REFL-1",
+      "status": "PASS",
+      "attempted": "Correct the predecessor reflection.md and the decision log",
+      "observed": "Dated correction section added; TPL-1 and D-008 rows and goals 1-6 corrected with evidence links that resolve; decision-log D-010 to D-014",
+      "evidence": "review/boundary-2026-12-18/README.md; decision-log.md"
+    },
+    {
+      "id": "OG-1",
+      "status": "PASS",
+      "attempted": "od deploy --opengraph against the installed build and the Share dialog checkbox (2026-12-18); tests for the declared image size",
+      "observed": "Deployed index.html carries og:image, og:title and twitter:card pointing at an uploaded PNG; declared size taken from the PNG; option off by default. Negative control: the 2026-12-20 web deploy without the option sent no openGraph field",
+      "evidence": "review/boundary-2026-12-18/19-cli-deploy-ipns-og.json; review/boundary-2026-12-18/17-og-size-tests.log; review/boundary-2026-12-18/og-live/index.html; review/boundary-2026-12-18/README.md"
+    },
+    {
+      "id": "IPNS-1",
+      "status": "PASS",
+      "attempted": "Daemon tests for the name/publish call budget; live deploys with IPNS on 2026-12-18 and 2026-12-20",
+      "observed": "name/publish waits up to the 2-minute budget while add keeps its 30 s limit; live deploys returned an IPNS name that resolves to the new CID",
+      "evidence": "review/boundary-2026-12-18/14c-daemon-tests.log; review/boundary-2026-12-18/22-gw1.log; review/boundary-2026-12-18/README.md"
+    }
+  ],
+  "budgetConsumption": {
+    "source": "agent estimate for time and tool calls (no harness meter); repair attempts and no-progress counted from the session record",
+    "values": {
+      "timeMinutes": {
+        "class": "estimate",
+        "value": 700
+      },
+      "toolCalls": {
+        "class": "estimate",
+        "value": 650
+      },
+      "repairAttempts": {
+        "class": "measured",
+        "value": 4,
+        "note": "repair 1 before this run; repair 2 deploy placeholder references (GW-1); repairs 3 and 4 dialog focus (UX-1)"
+      },
+      "noProgress": {
+        "class": "measured",
+        "value": 0
+      }
+    }
+  },
+  "notRun": [
+    "cumulative refine-validate (B4 step 5)",
+    "cross-model adversarial review of the phase diff (B4 step 5)",
+    "full daemon and web suites (CI)"
+  ],
+  "sourceDigests": {
+    "apps/daemon/src/deploy.ts": "17c9ac79bda43716e393ba0ab2bd09f47f773c472aec0a36f46de7652c4c0cc2",
+    "apps/daemon/src/deploy/ipfs.ts": "81dc14437d543d77f2177aedc3f55c14f298193b45bddea9846cfe2108df54f1",
+    "apps/daemon/src/routes/deploy.ts": "947f2d310c948989d27fecfd3dca065d83d4618f6dad66c10a4122bc08782c9d",
+    "apps/daemon/src/cli.ts": "46312d2eef20caa9672128a2bfbf48d109a69961ff0e45a5ba842966c03d493b",
+    "apps/web/src/components/share/IpfsDeployFlow.tsx": "42d56044d13d436e318f6492381729f98e7bea58d933d96f375cec62b4ba9e74",
+    "apps/web/src/components/share/dialog-focus.ts": "9f52cd12f01f787e4acff4a42b962893f72092a8708a89d47d716d050b737e43",
+    "apps/web/src/components/IpfsDeployFields.tsx": "bab60a0e2890d509c5d0b85aa10c7b6c01fd6663180de0eb73dbb8fe95dd9fb2",
+    "apps/web/src/components/FileViewer.tsx": "e1ad5a2af747f4dbfba4b8e1854fb84f1943bfe445cc17e98e02ca3d2144e776",
+    "apps/web/tests/components/FileViewer.ipfs-share-action.test.tsx": "91357ccca01f16000ccbe6c9b464099a575c8b0c060c05e8a89570a1aa58812f",
+    "apps/daemon/tests/deploy.test.ts": "f64dbf794b93ea769dfb5bcdf4241f26d4c8b118b282ff75662b8131b2e00938",
+    ".kbd-orchestrator/phases/ipfs-deploy-ui-and-d008-gate/review/boundary-2026-12-18/README.md": "5708d362666e6b9a58e8b2cd8272bfd66c649dd647356e69aea8eeb2ff70aa37",
+    ".kbd-orchestrator/phases/ipfs-deploy-ui-and-d008-gate/review/boundary-2026-12-18/39-ux1-final-review.md": "6d0447b1c89d819feed6dc5cf4693c701ddcb79bb4676072073c298edfeb99f2",
+    ".kbd-orchestrator/phases/ipfs-deploy-ui-and-d008-gate/review/boundary-2026-12-18/41-tpl1r-desktop-build19.log": "92676bcd2c218e8179b6e6090a901ae4f934027a26119cd5fd4732026576adb8",
+    ".kbd-orchestrator/phases/ipfs-deploy-ui-and-d008-gate/review/boundary-2026-12-18/24-sec1-leak-scan.log": "1bb97a804f254cdb545abc52f13c0b9191590e284af409b839bbae0b6d4c28bc",
+    ".kbd-orchestrator/phases/ipfs-deploy-ui-and-d008-gate/decision-log.md": "afed1fb8903b76b77b1d8e98796a75b162e3ebccad6de2e9739d5b0cd8777e3c",
+    ".kbd-orchestrator/phases/htmx-prototypes-and-ipfs-deploy/reflection.md": "95a989a92ce73d2767443a6f464fa2dfd1ee19521d879d8003600b2f658d0f2d"
+  }
+}

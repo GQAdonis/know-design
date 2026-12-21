@@ -1,0 +1,132 @@
+{
+  "schemaVersion": "2",
+  "generatedBy": "kbd-runtime",
+  "projectionContractVersion": 2,
+  "sourceRevision": 620,
+  "derivedRevision": 620,
+  "frontier": {
+    "43032be1-f4c6-4bf6-b786-1e3079cd91bd": 345,
+    "97a8431f-a78f-4c30-8ca5-78f4c4caa996": 275
+  },
+  "conflictCount": 0,
+  "phase": "ipfs-deploy-ui-and-d008-gate",
+  "phaseId": "ipfs-deploy-ui-and-d008-gate",
+  "parentPhase": null,
+  "last_updated": "2026-12-21T16:52:36.702818Z",
+  "last_updated_by": "kbd-runtime",
+  "changes_total": 5,
+  "changes_completed": 5,
+  "implementation_total": 5,
+  "implementation_completed": 5,
+  "completion": {
+    "primaryCounter": "implementation",
+    "implementation": {
+      "completed": 5,
+      "total": 5,
+      "status": "COMPLETE"
+    },
+    "evidence": {
+      "status": "NOT_TRACKED",
+      "summary": null,
+      "blockers": []
+    },
+    "certification": {
+      "status": "NOT_TRACKED",
+      "summary": null,
+      "blockers": []
+    },
+    "publication": {
+      "status": "NOT_TRACKED",
+      "summary": null,
+      "blockers": []
+    }
+  },
+  "completionScopes": {
+    "completion": "phase",
+    "runCompletion": "run"
+  },
+  "runCompletion": {
+    "scope": "run",
+    "runId": "deploy-web-to-knowme-k8s-20260914T102437Z",
+    "primaryCounter": "implementation",
+    "implementation": {
+      "completed": 24,
+      "total": 70,
+      "status": "IN_PROGRESS"
+    },
+    "evidence": {
+      "status": "PENDING",
+      "summary": null,
+      "blockers": []
+    },
+    "certification": {
+      "status": "PENDING",
+      "summary": null,
+      "blockers": []
+    },
+    "publication": {
+      "status": "PENDING",
+      "summary": null,
+      "blockers": []
+    }
+  },
+  "changes": [
+    {
+      "id": "ipfs-daemon-url-errors",
+      "title": "Daemon URL derivation, timeouts, error codes, CLI parity",
+      "status": "DONE",
+      "implementation_status": "COMPLETE",
+      "tasks_total": 4,
+      "tasks_done": 4,
+      "last_task_completed": "od CLI parity: RPC URL set and read, error codes, IPNS warning",
+      "next_task_pending": null,
+      "blockers": []
+    },
+    {
+      "id": "d008-surface-gate",
+      "title": "D-008 option A surface gate",
+      "status": "DONE",
+      "implementation_status": "COMPLETE",
+      "tasks_total": 3,
+      "tasks_done": 3,
+      "last_task_completed": "Gate check with OD_GATE_SHARED_SECRET and X-Flint-User-Id on IPFS deploy, config writes and import-env",
+      "next_task_pending": null,
+      "blockers": []
+    },
+    {
+      "id": "ipfs-share-ui",
+      "title": "Top-level IPFS share action, results, errors, i18n",
+      "status": "DONE",
+      "implementation_status": "COMPLETE",
+      "tasks_total": 5,
+      "tasks_done": 5,
+      "last_task_completed": "New strings in all 19 locales",
+      "next_task_pending": null,
+      "blockers": []
+    },
+    {
+      "id": "tests-authored",
+      "title": "Author new and extended tests",
+      "status": "DONE",
+      "implementation_status": "COMPLETE",
+      "tasks_total": 1,
+      "tasks_done": 1,
+      "last_task_completed": "Author the new and extended contracts, daemon and web tests named in the contract",
+      "next_task_pending": null,
+      "blockers": []
+    },
+    {
+      "id": "boundary-and-records",
+      "title": "B4 boundary, packaged live runs, records",
+      "status": "DONE",
+      "implementation_status": "COMPLETE",
+      "tasks_total": 16,
+      "tasks_done": 16,
+      "last_task_completed": "Record every scenario verdict in the KBD runtime and write boundary-results.json",
+      "next_task_pending": null,
+      "blockers": []
+    }
+  ],
+  "children": {},
+  "migrationStatus": null
+}

@@ -2,25 +2,25 @@
   "schemaVersion": "1",
   "generatedBy": "kbd-runtime",
   "projectionContractVersion": 2,
-  "sourceRevision": 479,
-  "derivedRevision": 479,
+  "sourceRevision": 620,
+  "derivedRevision": 620,
   "frontier": {
     "43032be1-f4c6-4bf6-b786-1e3079cd91bd": 345,
-    "97a8431f-a78f-4c30-8ca5-78f4c4caa996": 134
+    "97a8431f-a78f-4c30-8ca5-78f4c4caa996": 275
   },
   "conflictCount": 0,
-  "updatedAt": "2026-11-14T19:02:22.506808Z",
+  "updatedAt": "2026-12-21T16:52:36.702818Z",
   "cursor": [
-    "htmx-prototypes-and-ipfs-deploy",
-    "reflect"
+    "ipfs-deploy-ui-and-d008-gate",
+    "execute"
   ],
   "root": {
     "type": "phase",
     "id": "a8c368f8-482a-4e04-80fc-3bca9a14e864",
     "status": "ready",
     "progress": {
-      "done": 19,
-      "total": 65
+      "done": 24,
+      "total": 70
     },
     "children": [
       {
@@ -760,6 +760,76 @@
             }
           }
         ],
+        "annotations": []
+      },
+      {
+        "type": "phase",
+        "id": "ipfs-deploy-ui-and-d008-gate",
+        "canonicalId": "ipfs-deploy-ui-and-d008-gate",
+        "status": "COMPLETE",
+        "progress": {
+          "done": 5,
+          "total": 5
+        },
+        "children": [
+          {
+            "type": "change",
+            "id": "ipfs-daemon-url-errors",
+            "status": "COMPLETE",
+            "progress": {
+              "done": 4,
+              "total": 4
+            }
+          },
+          {
+            "type": "change",
+            "id": "d008-surface-gate",
+            "status": "COMPLETE",
+            "progress": {
+              "done": 3,
+              "total": 3
+            }
+          },
+          {
+            "type": "change",
+            "id": "ipfs-share-ui",
+            "status": "COMPLETE",
+            "progress": {
+              "done": 5,
+              "total": 5
+            }
+          },
+          {
+            "type": "change",
+            "id": "tests-authored",
+            "status": "COMPLETE",
+            "progress": {
+              "done": 1,
+              "total": 1
+            }
+          },
+          {
+            "type": "change",
+            "id": "boundary-and-records",
+            "status": "COMPLETE",
+            "progress": {
+              "done": 16,
+              "total": 16
+            }
+          }
+        ],
+        "annotations": []
+      },
+      {
+        "type": "phase",
+        "id": "ipfs-deploy-ui-and-hosted-gate",
+        "canonicalId": "ipfs-deploy-ui-and-hosted-gate",
+        "status": "PENDING",
+        "progress": {
+          "done": 0,
+          "total": 0
+        },
+        "children": [],
         "annotations": []
       },
       {

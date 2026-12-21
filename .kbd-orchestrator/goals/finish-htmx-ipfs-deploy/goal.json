@@ -1,0 +1,50 @@
+{
+  "name": "Finish htmx-prototypes-and-ipfs-deploy so every phase goal is fully met in the shipped KnowDesign product. (1) Deploy to IPFS from the UI is easy to find and fully works in BOTH the packaged KnowDesign desktop app and the web UI. Make 'Deploy to IPFS' a visible Share action, not one buried under 'More sharing options'. The IPFS settings take the RPC URL (https://rpc.prometheusags.ai) plus a username and password, with one-click import of IPFS_RPC_USER and IPFS_RPC_PASSWORD from the login shell. Show progress, then the CID, gateway link and optional per-project IPNS name, each with a copy button. Show clear messages for bad credentials, a node that can't be reached, and failed pins. All 19 languages. The password is never sent back to the browser. (2) D-008: IPFS deploy on the hosted web surface needs a signed-in member; the local desktop app and the od CLI do not. Implement it through the deployment-surface mechanism and record the decision in decision-log.md. (3) Confirm TPL-1 against the current build: a real htmx-alpine-prototype generation in the packaged app gives a working od-mock prototype and a valid od-prototype.json, and reflection.md is corrected to say so. Route the UI work through prometheus-ui-ux and finish with prometheus-ui-review.",
+  "slug": "finish-htmx-ipfs-deploy",
+  "description": "Finish htmx-prototypes-and-ipfs-deploy so every phase goal is fully met in the shipped KnowDesign product. (1) Deploy to IPFS from the UI is easy to find and fully works in BOTH the packaged KnowDesign desktop app and the web UI. Make 'Deploy to IPFS' a visible Share action, not one buried under 'More sharing options'. The IPFS settings take the RPC URL (https://rpc.prometheusags.ai) plus a username and password, with one-click import of IPFS_RPC_USER and IPFS_RPC_PASSWORD from the login shell. Show progress, then the CID, gateway link and optional per-project IPNS name, each with a copy button. Show clear messages for bad credentials, a node that can't be reached, and failed pins. All 19 languages. The password is never sent back to the browser. (2) D-008: IPFS deploy on the hosted web surface needs a signed-in member; the local desktop app and the od CLI do not. Implement it through the deployment-surface mechanism and record the decision in decision-log.md. (3) Confirm TPL-1 against the current build: a real htmx-alpine-prototype generation in the packaged app gives a working od-mock prototype and a valid od-prototype.json, and reflection.md is corrected to say so. Route the UI work through prometheus-ui-ux and finish with prometheus-ui-review.",
+  "phases": [
+    {
+      "name": "spec",
+      "type": "spec",
+      "stopping_condition": "Reviewer approval, a turn ceiling, or an unresolved repeated gap. End on the portable checker's PASS or STOP.",
+      "human_gate": true,
+      "status": "complete",
+      "human_gate_result": {
+        "decision": "Approve — begin Creation",
+        "provenance": "user",
+        "elicitation_id": "kbd-goal-spec-1797591326",
+        "d008": "A",
+        "live_publish_approved": true
+      }
+    },
+    {
+      "name": "creation",
+      "type": "creation",
+      "stopping_condition": "End on the portable checker's PASS or STOP. Use canonical scenario verdicts and the next authorized action. Requested outcome: In a freshly built /Applications/KnowDesign.app (build profile knowdesign), a real click-through (Share, Deploy to IPFS, import credentials from the shell, Deploy) uploads an existing HTMX prototype project to rpc.prometheusags.ai with real credentials and returns a pinned CIDv1 and an IPNS name. Every deployed file returns 200 from https://ipfs.prometheusags.ai, the CRUD flows work there, the same deploy works from the web UI and from od deploy --provider ipfs-kubo --ipns, screenshots and CIDs are saved as boundary evidence, all scenarios PASS, and reflection.md shows goals 1-6 as MET.",
+      "human_gate": true
+    }
+  ],
+  "active_phase": "creation",
+  "status": "running",
+  "tool": "claude-code",
+  "token_budget": 200000,
+  "max_turns_per_phase": 50,
+  "max_no_progress_turns": 3,
+  "auto_gates": false,
+  "loop_controller": {
+    "owner": "kbd",
+    "tool": "claude-code",
+    "mode": "native-goal-supervised",
+    "native_goal_supported": true,
+    "evaluator_mode": "native-goal+position-stop-gate",
+    "stop_guard": "position-stop-gate",
+    "decision_source": "kbd-goal-check",
+    "checkpoint_files": [
+      "STATE.md",
+      "TASKS.md",
+      "SPEC.md"
+    ]
+  },
+  "created": "2026-12-18T10:45:40Z",
+  "updated": "2026-12-18T11:15:44.439Z"
+}
