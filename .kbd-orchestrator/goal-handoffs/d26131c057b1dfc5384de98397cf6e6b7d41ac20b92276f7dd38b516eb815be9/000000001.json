@@ -1,0 +1,26 @@
+{
+  "schema": "kbd.goal-decision/v1",
+  "goal": "finish-htmx-ipfs-deploy",
+  "stage": "creation",
+  "phase": "ipfs-deploy-ui-and-d008-gate",
+  "projectId": null,
+  "runId": null,
+  "revision": null,
+  "contractDigest": null,
+  "readiness": null,
+  "scenarios": [],
+  "firstRunFailures": [],
+  "firstRunFailureCount": null,
+  "firstRunFailureCeiling": null,
+  "tracking": {
+    "turns": [],
+    "deadlines": {}
+  },
+  "result": "STOP",
+  "reason": "BLOCKED",
+  "decision": "Restore canonical readiness and reconcile the phase: ENOENT: no such file or directory, open '/Volumes/T7/Projects/references/open-design/.kbd-orchestrator/phases/ipfs-deploy-ui-and-d008-gate/adopted/4b60f966350d5b3ec14197c2aae60149f500983836fa9b74ff787f92d5c48f08.json'",
+  "owner": "project owner",
+  "fingerprint": "2548526f9b1d19c2cbc8b45491edb23ede06bf5b81ca3a37664645024313a3d8",
+  "recordedAt": "2026-12-18T12:59:48.707Z",
+  "record": ".kbd-orchestrator/goal-handoffs/d26131c057b1dfc5384de98397cf6e6b7d41ac20b92276f7dd38b516eb815be9/000000001.json"
+}
