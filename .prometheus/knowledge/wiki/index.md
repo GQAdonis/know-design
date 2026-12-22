@@ -46,6 +46,7 @@ okf_version: "0.2"
 * [Karpathy session 08f7b416dfef](/karpathy-session-08f7b416dfef525e.md)
 * [Karpathy session 09775ca37fdd](/karpathy-session-09775ca37fdd5a64.md)
 * [Karpathy session 099cac9cc961](/karpathy-session-099cac9cc961899a.md)
+* [Karpathy session 099dd8d344ef](/karpathy-session-099dd8d344ef3754.md)
 * [Karpathy session 0a1d95e2438e](/karpathy-session-0a1d95e2438e3565.md)
 * [Karpathy session 0b07f564325a](/karpathy-session-0b07f564325ae18a.md)
 * [Karpathy session 0c69b30fe611](/karpathy-session-0c69b30fe611e6c3.md)
