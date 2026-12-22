@@ -120,3 +120,6 @@ __pycache__/
 
 # KBD runtime lock files are machine-local; the rest of .kbd-orchestrator is tracked so work can continue on another machine
 .kbd-orchestrator/**/*.lock
+
+# Generated knowledge prompt snapshots (~1.6 MB each, rewritten by hooks)
+/.prometheus/knowledge/.prompt-snapshots/
