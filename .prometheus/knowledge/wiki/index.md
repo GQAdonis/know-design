@@ -32,10 +32,12 @@ okf_version: "0.2"
 
 ## SessionRecord
 
+* [Karpathy session 004ecad3db5d](/karpathy-session-004ecad3db5d69bd.md)
 * [Karpathy session 010469f45a23](/karpathy-session-010469f45a234334.md)
 * [Karpathy session 01561cac5166](/karpathy-session-01561cac51663c04.md)
 * [Karpathy session 0159fedbf96d](/karpathy-session-0159fedbf96dfc30.md)
 * [Karpathy session 02a479f0a6d3](/karpathy-session-02a479f0a6d3a38a.md)
+* [Karpathy session 038b62c3bb47](/karpathy-session-038b62c3bb47c5fe.md)
 * [Karpathy session 0490536ade35](/karpathy-session-0490536ade35d83c.md)
 * [Karpathy session 058f076b14a8](/karpathy-session-058f076b14a84d97.md)
 * [Karpathy session 066486a73bc0](/karpathy-session-066486a73bc0cbeb.md)
@@ -138,6 +140,7 @@ okf_version: "0.2"
 * [Karpathy session 3c07b8da16f7](/karpathy-session-3c07b8da16f7cbcf.md)
 * [Karpathy session 3c3b8739cb35](/karpathy-session-3c3b8739cb350b1c.md)
 * [Karpathy session 3c95383471a1](/karpathy-session-3c95383471a14f4e.md)
+* [Karpathy session 3deef7da1664](/karpathy-session-3deef7da16644bef.md)
 * [Karpathy session 3ed324dad10f](/karpathy-session-3ed324dad10ff08c.md)
 * [Karpathy session 3f1309677f8e](/karpathy-session-3f1309677f8e2a98.md)
 * [Karpathy session 3f428ed19427](/karpathy-session-3f428ed19427f27b.md)
@@ -320,6 +323,7 @@ okf_version: "0.2"
 * [Karpathy session b16fcba2135b](/karpathy-session-b16fcba2135bab7f.md)
 * [Karpathy session b1a23c19ab65](/karpathy-session-b1a23c19ab658c03.md)
 * [Karpathy session b1db7e0b3a26](/karpathy-session-b1db7e0b3a260865.md)
+* [Karpathy session b1f1e9d28b32](/karpathy-session-b1f1e9d28b328043.md)
 * [Karpathy session b3ce16bf25af](/karpathy-session-b3ce16bf25afd2b5.md)
 * [Karpathy session b4885327bcb8](/karpathy-session-b4885327bcb82610.md)
 * [Karpathy session b6c01ca5b08e](/karpathy-session-b6c01ca5b08e162a.md)
